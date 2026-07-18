@@ -8,6 +8,10 @@ const PRODUCTION_ORIGIN = "https://xero-x.me";
 const DISCORD_SNOWFLAKE_PATTERN = /^\d+$/;
 const VERIFY_HOLD_DURATION_MS = 2000;
 const DEFAULT_VERIFY_BUTTON_LABEL = "2秒長押しで認証";
+const VERIFY_OPERATION_POLL_INITIAL_MS = 750;
+const VERIFY_OPERATION_POLL_MAX_MS = 1500;
+const VERIFY_OPERATION_FETCH_TIMEOUT_MS = 8000;
+const VERIFY_OPERATION_TIMEOUT_MS = 55000;
 
 const elements = {
   statusLabel: document.querySelector("[data-status-label]"),
@@ -311,7 +315,10 @@ async function completeOAuthVerification() {
       cache: "no-store",
       credentials: "omit",
     });
-    const payload = await response.json().catch(() => ({}));
+    let payload = await response.json().catch(() => ({}));
+    if (response.status === 202 && isPendingVerificationOperation(payload)) {
+      payload = await waitForVerificationOperation(payload);
+    }
     if (!response.ok || !payload.ok) {
       throw new Error(verificationErrorMessage(response.status, payload));
     }
@@ -346,6 +353,180 @@ async function completeOAuthVerification() {
       button: "認証する",
     });
   }
+}
+
+function isPendingVerificationOperation(payload = {}) {
+  const operationId = String(payload?.operation_id ?? "").trim();
+  return payload?.status === "pending" && /^[A-Za-z0-9._~-]{1,128}$/.test(operationId);
+}
+
+async function waitForVerificationOperation(initialPayload) {
+  const operationId = String(initialPayload.operation_id).trim();
+  const pollUrl = trustedVerificationOperationUrl(initialPayload.poll_url, operationId);
+  const deadline = Date.now() + VERIFY_OPERATION_TIMEOUT_MS;
+  let attempt = 0;
+
+  setState({
+    status: "認証処理中",
+    title: "Discordへの反映を待っています",
+    message: "",
+    disabled: true,
+    button: "反映待ち",
+  });
+
+  while (Date.now() < deadline) {
+    await waitForVerificationPollWindow(
+      Math.min(
+        VERIFY_OPERATION_POLL_MAX_MS,
+        VERIFY_OPERATION_POLL_INITIAL_MS + attempt * 150,
+      ),
+      deadline,
+    );
+    if (Date.now() >= deadline) {
+      break;
+    }
+    let response;
+    try {
+      response = await fetchVerificationOperation(pollUrl, deadline);
+    } catch {
+      attempt += 1;
+      continue;
+    }
+    if (Date.now() >= deadline) {
+      break;
+    }
+    if (response.status === 429 || response.status >= 500) {
+      attempt += 1;
+      continue;
+    }
+    const operation = await response.json().catch(() => ({}));
+    if (!response.ok || operation?.ok !== true) {
+      throw new Error(verificationOperationErrorMessage(response.status, operation, operationId));
+    }
+    const returnedOperationId = String(operation?.operation_id ?? "").trim();
+    const operationKind = String(operation?.kind ?? "").trim();
+    if (returnedOperationId !== operationId || operationKind !== "verification_completion") {
+      throw new Error(`認証処理の応答識別子が一致しません。（Operation ID: ${operationId}）`);
+    }
+
+    const status = String(operation?.status ?? "").trim().toLowerCase();
+    if (status === "pending" || status === "running") {
+      attempt += 1;
+      continue;
+    }
+    if (status === "failed") {
+      const failure = operation?.error && typeof operation.error === "object" ? operation.error : {};
+      throw new Error(
+        verificationOperationErrorMessage(503, {
+          error: failure.error || failure.reason || failure.type || "verification_action_failed",
+          error_code: failure.error_code,
+        }, operationId),
+      );
+    }
+    if (status !== "completed" || !operation?.result || typeof operation.result !== "object") {
+      throw new Error(`認証処理の応答形式が不正です。（Operation ID: ${operationId}）`);
+    }
+
+    const botResult = operation.result;
+    const botStatus = String(botResult.status ?? "").trim().toLowerCase();
+    const actionTaken = String(botResult.action_taken ?? "").trim().toLowerCase();
+    const terminalSuccess =
+      ["role_added", "notify", "ban", "kick"].includes(actionTaken) || botStatus === "already_verified";
+    if (!terminalSuccess) {
+      throw new Error(
+        verificationOperationErrorMessage(503, {
+          error: botStatus || "verification_action_incomplete",
+          error_code: botResult.error_code,
+        }, operationId),
+      );
+    }
+
+    const record = initialPayload?.record && typeof initialPayload.record === "object"
+      ? initialPayload.record
+      : {};
+    return {
+      ...initialPayload,
+      ok: true,
+      status: "completed",
+      duplicate_detected: Boolean(record.duplicate_detected),
+      restricted_guild_detected: Boolean(record.restricted_guild_detected),
+      restricted_guild_ids: Array.isArray(record.restricted_guild_ids) ? record.restricted_guild_ids : [],
+      verification_completed: true,
+      verified: actionTaken === "role_added" || botStatus === "already_verified",
+      bot: botResult,
+    };
+  }
+
+  throw new Error(`認証処理はGuard側で継続中です。しばらくしてから再度お試しください。（Operation ID: ${operationId}）`);
+}
+
+async function fetchVerificationOperation(pollUrl, deadline) {
+  const controller = new AbortController();
+  const remaining = Math.max(1, deadline - Date.now());
+  const timeoutId = window.setTimeout(
+    () => controller.abort(),
+    Math.min(VERIFY_OPERATION_FETCH_TIMEOUT_MS, remaining),
+  );
+  try {
+    return await fetch(pollUrl, {
+      cache: "no-store",
+      credentials: "omit",
+      signal: controller.signal,
+    });
+  } finally {
+    window.clearTimeout(timeoutId);
+  }
+}
+
+function verificationOperationErrorMessage(status, payload, operationId) {
+  const baseMessage = verificationErrorMessage(status, payload);
+  const rawReason = String(payload?.error ?? payload?.reason ?? "").trim();
+  const reason = /^[A-Za-z0-9._:-]{1,96}$/.test(rawReason) ? rawReason : "";
+  const rawCode = String(payload?.error_code ?? "").trim();
+  const errorCode = /^[A-Za-z0-9._:-]{1,96}$/.test(rawCode) ? rawCode : "";
+  const reasonLabel = reason ? `（理由: ${reason}）` : "";
+  const codeLabel = errorCode ? `（エラーコード: ${errorCode}）` : "";
+  return `${baseMessage}${reasonLabel}${codeLabel}（Operation ID: ${operationId}）`;
+}
+
+function trustedVerificationOperationUrl(rawPollUrl, operationId) {
+  const fallbackPath = `/verify/operations/${encodeURIComponent(operationId)}`;
+  let resolved;
+  try {
+    resolved = new URL(String(rawPollUrl ?? fallbackPath).trim() || fallbackPath, `${apiBase}/`);
+  } catch {
+    throw new Error("認証処理の確認先が不正です。");
+  }
+  const trustedBase = new URL(apiBase);
+  const expectedPath = `/verify/operations/${encodeURIComponent(operationId)}`;
+  if (resolved.origin !== trustedBase.origin || resolved.pathname !== expectedPath) {
+    throw new Error("認証処理の確認先が不正です。");
+  }
+  resolved.search = "";
+  resolved.hash = "";
+  return resolved.toString();
+}
+
+async function waitForVerificationPollWindow(delayMs, deadline) {
+  if (document.visibilityState === "hidden") {
+    await new Promise((resolve) => {
+      const remaining = Math.max(0, deadline - Date.now());
+      const timeoutId = window.setTimeout(finish, remaining);
+      function finish() {
+        window.clearTimeout(timeoutId);
+        document.removeEventListener("visibilitychange", onVisibilityChange);
+        resolve();
+      }
+      function onVisibilityChange() {
+        if (document.visibilityState !== "hidden") {
+          finish();
+        }
+      }
+      document.addEventListener("visibilitychange", onVisibilityChange);
+    });
+  }
+  const remaining = Math.max(0, deadline - Date.now());
+  await new Promise((resolve) => window.setTimeout(resolve, Math.min(delayMs, remaining)));
 }
 
 async function loadSessionContext() {
@@ -503,16 +684,6 @@ function parseOAuthState(value) {
 }
 
 function resolveApiBase() {
-  const fromQuery = cleanApiBase(params.get("apiBase"));
-  if (fromQuery) {
-    try {
-      window.localStorage.setItem(API_BASE_STORAGE_KEY, fromQuery);
-    } catch {
-      // Storage is optional for this public page.
-    }
-    return fromQuery;
-  }
-
   const defaultApiBase = cleanApiBase(DEFAULT_API_BASE_URL);
   if (window.location.origin === PRODUCTION_ORIGIN) {
     try {
@@ -523,8 +694,21 @@ function resolveApiBase() {
     return defaultApiBase;
   }
 
+  const fromQuery = allowedDevelopmentApiBase(params.get("apiBase"), defaultApiBase);
+  if (fromQuery) {
+    try {
+      window.localStorage.setItem(API_BASE_STORAGE_KEY, fromQuery);
+    } catch {
+      // Storage is optional for this public page.
+    }
+    return fromQuery;
+  }
+
   try {
-    const stored = cleanApiBase(window.localStorage.getItem(API_BASE_STORAGE_KEY));
+    const stored = allowedDevelopmentApiBase(
+      window.localStorage.getItem(API_BASE_STORAGE_KEY),
+      defaultApiBase,
+    );
     if (stored) {
       return stored;
     }
@@ -533,6 +717,25 @@ function resolveApiBase() {
   }
 
   return defaultApiBase;
+}
+
+function allowedDevelopmentApiBase(value, defaultApiBase) {
+  const cleaned = cleanApiBase(value);
+  if (!cleaned) {
+    return "";
+  }
+  const candidate = new URL(cleaned);
+  const trustedDefault = new URL(defaultApiBase);
+  if (candidate.origin === trustedDefault.origin) {
+    return cleaned;
+  }
+  const hostname = candidate.hostname.toLowerCase();
+  const loopback =
+    hostname === "localhost" ||
+    hostname.endsWith(".localhost") ||
+    hostname === "127.0.0.1" ||
+    hostname === "[::1]";
+  return loopback ? cleaned : "";
 }
 
 function cleanApiBase(value) {

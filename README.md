@@ -5,10 +5,10 @@ GitHub Pagesで配信するDiscat Guardの認証ページです。
 ## URL
 
 ```text
-https://xero-x.me/discat-certification/?guild_id=...&apiBase=https://guard-api.xero-x.me
+https://xero-x.me/discat-certification/?guild_id=...
 ```
 
-`apiBase` を省略した場合は `https://guard-api.xero-x.me` を使います。
+本番Originでは接続先を常に `https://guard-api.xero-x.me` へ固定し、query stringやlocalStorageによる上書きを受け付けません。ローカル開発時の `apiBase` は、既定のGuard APIまたはloopback (`localhost` / `127.0.0.1` / `::1`) だけを指定できます。
 
 ## Discord OAuth2 Redirect
 
@@ -19,6 +19,8 @@ https://xero-x.me/discat-certification/
 ```
 
 認証ページは通常 `identify` スコープでDiscordへ移動します。認証設定で荒らしサーバー参加チェックがONの場合だけ `identify guilds` を使い、指定チャンネルに登録されたサーバーIDへの参加確認を行います。戻ってきた `code` と `guild_id` はGuard APIの `/verify/oauth/complete` に送ります。Client Secret はGitHub Pagesには置かず、Guard API側の `config.py` だけで使います。
+
+Discord側の反映がすぐ完了しない場合、ページはGuard APIが返したoperation IDを同一Originの `/verify/operations/{operation_id}` で確認し、完了または失敗が確定するまで最大55秒待機します。認証コードや認証リンクの値を再送する方式ではありません。
 
 ## Guard側設定
 
