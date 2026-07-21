@@ -4,6 +4,7 @@ const DEFAULT_API_BASE_URL = "https://guard-api.xero-x.me";
 const DISCORD_CLIENT_ID = "1503177107910561954";
 const DISCORD_AUTHORIZE_URL = "https://discord.com/oauth2/authorize";
 const API_BASE_STORAGE_KEY = "discat_guard_certification_api_base";
+const BROWSER_INSTANCE_STORAGE_KEY = "discat_guard_browser_instance_id_v2";
 const PRODUCTION_ORIGIN = "https://xero-x.me";
 const DISCORD_SNOWFLAKE_PATTERN = /^\d+$/;
 const VERIFY_HOLD_DURATION_MS = 2000;
@@ -310,7 +311,7 @@ async function completeOAuthVerification() {
         guild_id: guildId,
         code: oauthCode,
         redirect_uri: currentRedirectUri(),
-        device: devicePayload(),
+        device: await devicePayload(),
       }),
       cache: "no-store",
       credentials: "omit",
@@ -330,8 +331,9 @@ async function completeOAuthVerification() {
     }
 
     const duplicate = Boolean(payload.duplicate_detected);
+    const deviceSuspected = Boolean(payload.device_suspected);
     const restrictedGuild = Boolean(payload.restricted_guild_detected);
-    const policyMatched = duplicate || restrictedGuild;
+    const policyMatched = duplicate || deviceSuspected || restrictedGuild;
     rememberDiscordReturn(payload);
     window.history.replaceState({}, "", currentRedirectUri());
     setState({
@@ -449,6 +451,8 @@ async function waitForVerificationOperation(initialPayload) {
       ok: true,
       status: "completed",
       duplicate_detected: Boolean(record.duplicate_detected),
+      device_suspected: Boolean(record.device_suspected),
+      suspected_user_ids: Array.isArray(record.suspected_user_ids) ? record.suspected_user_ids : [],
       restricted_guild_detected: Boolean(record.restricted_guild_detected),
       restricted_guild_ids: Array.isArray(record.restricted_guild_ids) ? record.restricted_guild_ids : [],
       verification_completed: true,
@@ -757,16 +761,154 @@ function cleanApiBase(value) {
   }
 }
 
-function devicePayload() {
-  const screenInfo = window.screen ? `${screen.width}x${screen.height}x${screen.colorDepth}` : "";
+function isBrowserInstanceId(value) {
+  const raw = String(value ?? "").trim().toLowerCase();
+  return /^(?:[0-9a-f]{32}|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/.test(raw)
+    && !/^0+$/.test(raw.replaceAll("-", ""));
+}
+
+function randomBrowserInstanceId() {
+  try {
+    if (typeof window.crypto?.randomUUID === "function") {
+      return window.crypto.randomUUID().toLowerCase();
+    }
+    if (typeof window.crypto?.getRandomValues === "function") {
+      const bytes = new Uint8Array(16);
+      window.crypto.getRandomValues(bytes);
+      return Array.from(bytes, (value) => value.toString(16).padStart(2, "0")).join("");
+    }
+  } catch {
+    // A missing secure random source makes the strong identity unavailable.
+  }
+  return "";
+}
+
+function browserInstanceId() {
+  try {
+    const stored = String(window.localStorage.getItem(BROWSER_INSTANCE_STORAGE_KEY) ?? "")
+      .trim()
+      .toLowerCase();
+    if (isBrowserInstanceId(stored)) {
+      return stored;
+    }
+    const created = randomBrowserInstanceId();
+    if (!created) {
+      return "";
+    }
+    window.localStorage.setItem(BROWSER_INSTANCE_STORAGE_KEY, created);
+    return created;
+  } catch {
+    // Private browsing or disabled storage: do not invent a shared fallback.
+    return "";
+  }
+}
+
+function shortSignalHash(value) {
+  const text = String(value ?? "");
+  let hash = 2166136261;
+  for (let index = 0; index < text.length; index += 1) {
+    hash ^= text.charCodeAt(index);
+    hash = Math.imul(hash, 16777619);
+  }
+  return (hash >>> 0).toString(16).padStart(8, "0");
+}
+
+function canvasSignalHash() {
+  try {
+    const canvas = document.createElement("canvas");
+    canvas.width = 240;
+    canvas.height = 60;
+    const context = canvas.getContext("2d");
+    if (!context) {
+      return "";
+    }
+    context.textBaseline = "alphabetic";
+    context.fillStyle = "#f60";
+    context.fillRect(8, 8, 120, 28);
+    context.fillStyle = "#069";
+    context.font = "16px Arial";
+    context.fillText("Discat device probe", 12, 42);
+    context.globalCompositeOperation = "multiply";
+    context.fillStyle = "#ff0";
+    context.beginPath();
+    context.arc(170, 28, 18, 0, Math.PI * 2);
+    context.fill();
+    return shortSignalHash(canvas.toDataURL());
+  } catch {
+    return "";
+  }
+}
+
+function webglSignals() {
+  try {
+    const canvas = document.createElement("canvas");
+    const context = canvas.getContext("webgl") || canvas.getContext("experimental-webgl");
+    if (!context) {
+      return {};
+    }
+    const debugInfo = context.getExtension("WEBGL_debug_renderer_info");
+    const vendor = debugInfo
+      ? context.getParameter(debugInfo.UNMASKED_VENDOR_WEBGL)
+      : context.getParameter(context.VENDOR);
+    const renderer = debugInfo
+      ? context.getParameter(debugInfo.UNMASKED_RENDERER_WEBGL)
+      : context.getParameter(context.RENDERER);
+    return {
+      webgl_vendor: String(vendor ?? "").slice(0, 240),
+      webgl_renderer: String(renderer ?? "").slice(0, 240),
+    };
+  } catch {
+    return {};
+  }
+}
+
+async function userAgentDataSignals() {
+  const data = navigator.userAgentData;
+  if (!data || typeof data.getHighEntropyValues !== "function") {
+    return {};
+  }
+  try {
+    const values = await Promise.race([
+      data.getHighEntropyValues(["architecture", "model", "platform", "platformVersion", "mobile"]),
+      new Promise((resolve) => window.setTimeout(() => resolve({}), 250)),
+    ]);
+    return {
+      ua_platform: String(values?.platform ?? data.platform ?? "").slice(0, 120),
+      ua_platform_version: String(values?.platformVersion ?? "").slice(0, 120),
+      ua_architecture: String(values?.architecture ?? "").slice(0, 80),
+      ua_model: String(values?.model ?? "").slice(0, 120),
+      ua_mobile: typeof values?.mobile === "boolean" ? values.mobile : Boolean(data.mobile),
+    };
+  } catch {
+    return {};
+  }
+}
+
+async function devicePayload() {
+  const screenInfo = window.screen
+    ? `${window.screen.width}x${window.screen.height}x${window.screen.colorDepth}x${window.screen.pixelDepth}`
+    : "";
+  const availableScreenInfo = window.screen
+    ? `${window.screen.availWidth}x${window.screen.availHeight}`
+    : "";
+  const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone || "";
+  const webgl = webglSignals();
+  const uaData = await userAgentDataSignals();
   return {
-    timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || "",
+    browser_instance_id: browserInstanceId(),
+    timezone,
+    timezone_offset: String(new Date().getTimezoneOffset()),
     platform: navigator.platform || "",
     screen: screenInfo,
+    screen_available: availableScreenInfo,
+    pixel_ratio: window.devicePixelRatio || "",
     languages: Array.isArray(navigator.languages) ? navigator.languages.join(",") : navigator.language || "",
     hardware_concurrency: navigator.hardwareConcurrency || "",
     device_memory: navigator.deviceMemory || "",
     touch_points: navigator.maxTouchPoints || "",
+    canvas_hash: canvasSignalHash(),
+    ...webgl,
+    ...uaData,
   };
 }
 
