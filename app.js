@@ -1,9 +1,8 @@
 "use strict";
 
 const DEFAULT_API_BASE_URL = "https://guard-api.xero-x.me";
-const DISCORD_CLIENT_ID = "1503177107910561954";
-const DISCORD_AUTHORIZE_URL = "https://discord.com/oauth2/authorize";
 const API_BASE_STORAGE_KEY = "discat_guard_certification_api_base";
+const PENDING_OAUTH_STORAGE_KEY = "discat_guard_pending_oauth_v1";
 const BROWSER_INSTANCE_STORAGE_KEY = "discat_guard_browser_instance_id_v2";
 const PRODUCTION_ORIGIN = "https://xero-x.me";
 const DISCORD_SNOWFLAKE_PATTERN = /^\d+$/;
@@ -58,6 +57,18 @@ async function boot() {
     elements.serverIconImage.hidden = true;
     delete elements.serverCard?.dataset.hasIcon;
   });
+
+  if ((oauthCode || oauthError || rawOauthState) && !oauthState.valid) {
+    setState({
+      status: "認証エラー",
+      title: "認証を確認できませんでした",
+      message: "認証を開始したブラウザーで、もう一度お試しください。",
+      tone: "error",
+      disabled: false,
+      button: "認証する",
+    });
+    return;
+  }
 
   if (oauthError) {
     setState({
@@ -272,7 +283,7 @@ function releaseVerifyPointerCapture() {
   holdState.pointerId = null;
 }
 
-function startDiscordOAuth() {
+async function startDiscordOAuth() {
   if ((!token && !guildId) || !apiBase) {
     return;
   }
@@ -281,17 +292,42 @@ function startDiscordOAuth() {
   } catch {
     // Storage is optional.
   }
-  const authUrl = new URL(DISCORD_AUTHORIZE_URL);
-  const state = token ? `token:${token}` : `guild:${guildId}`;
-  const scope = restrictedGuildCheckEnabled ? "identify guilds" : "identify";
-  authUrl.search = new URLSearchParams({
-    client_id: DISCORD_CLIENT_ID,
-    redirect_uri: currentRedirectUri(),
-    response_type: "code",
-    scope,
-    state,
-  }).toString();
-  window.location.href = authUrl.toString();
+  try {
+    const browserBinding = createBrowserBinding();
+    const response = await fetchVerificationResponse(`${apiBase}/verify/oauth/start`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        token,
+        guild_id: guildId,
+        redirect_uri: currentRedirectUri(),
+        browser_binding: browserBinding,
+      }),
+      cache: "no-store",
+      credentials: "omit",
+    });
+    const payload = await response.json().catch(() => ({}));
+    if (!response.ok || !payload.ok || !payload.authorize_url || !payload.state) {
+      throw new Error(verificationErrorMessage(response.status, payload));
+    }
+    window.sessionStorage.setItem(PENDING_OAUTH_STORAGE_KEY, JSON.stringify({
+      state: payload.state,
+      browserBinding,
+      token,
+      guildId,
+      createdAt: Date.now(),
+    }));
+    window.location.href = payload.authorize_url;
+  } catch (error) {
+    setState({
+      status: "認証失敗",
+      title: "認証を開始できませんでした",
+      message: connectionErrorMessage(error),
+      tone: "error",
+      disabled: false,
+      button: "再試行",
+    });
+  }
 }
 
 async function completeOAuthVerification() {
@@ -304,9 +340,12 @@ async function completeOAuthVerification() {
   });
 
   try {
-    const response = await fetch(`${apiBase}/verify/oauth/complete`, {
+    const response = await fetchVerificationResponse(`${apiBase}/verify/oauth/complete`, {
       method: "POST",
       body: JSON.stringify({
+        oauth_state: oauthState.state,
+        browser_binding: oauthState.browserBinding,
+        issuer: String(params.get("iss") || ""),
         token,
         guild_id: guildId,
         code: oauthCode,
@@ -315,7 +354,7 @@ async function completeOAuthVerification() {
       }),
       cache: "no-store",
       credentials: "omit",
-    });
+    }, 90000);
     let payload = await response.json().catch(() => ({}));
     if (response.status === 202 && isPendingVerificationOperation(payload)) {
       payload = await waitForVerificationOperation(payload);
@@ -360,6 +399,27 @@ async function completeOAuthVerification() {
 function isPendingVerificationOperation(payload = {}) {
   const operationId = String(payload?.operation_id ?? "").trim();
   return payload?.status === "pending" && /^[A-Za-z0-9._~-]{1,128}$/.test(operationId);
+}
+
+function publicVerificationBotResult(result = {}) {
+  const allowed = new Set([
+    "connected",
+    "status",
+    "action_taken",
+    "already_verified",
+    "operation_id",
+    "poll_url",
+    "retry_after",
+    "error_code",
+    "duplicate_detected",
+    "device_suspected",
+    "restricted_guild_detected",
+    "registry_blocked",
+    "registry_check_failed",
+  ]);
+  return Object.fromEntries(
+    Object.entries(result).filter(([key]) => allowed.has(key)),
+  );
 }
 
 async function waitForVerificationOperation(initialPayload) {
@@ -433,7 +493,7 @@ async function waitForVerificationOperation(initialPayload) {
     const botStatus = String(botResult.status ?? "").trim().toLowerCase();
     const actionTaken = String(botResult.action_taken ?? "").trim().toLowerCase();
     const terminalSuccess =
-      ["role_added", "notify", "ban", "kick"].includes(actionTaken) || botStatus === "already_verified";
+      ["role_added", "notify"].includes(actionTaken) || botStatus === "already_verified";
     if (!terminalSuccess) {
       throw new Error(
         verificationOperationErrorMessage(503, {
@@ -452,12 +512,10 @@ async function waitForVerificationOperation(initialPayload) {
       status: "completed",
       duplicate_detected: Boolean(record.duplicate_detected),
       device_suspected: Boolean(record.device_suspected),
-      suspected_user_ids: Array.isArray(record.suspected_user_ids) ? record.suspected_user_ids : [],
       restricted_guild_detected: Boolean(record.restricted_guild_detected),
-      restricted_guild_ids: Array.isArray(record.restricted_guild_ids) ? record.restricted_guild_ids : [],
       verification_completed: true,
       verified: actionTaken === "role_added" || botStatus === "already_verified",
-      bot: botResult,
+      bot: publicVerificationBotResult(botResult),
     };
   }
 
@@ -465,20 +523,52 @@ async function waitForVerificationOperation(initialPayload) {
 }
 
 async function fetchVerificationOperation(pollUrl, deadline) {
-  const controller = new AbortController();
   const remaining = Math.max(1, deadline - Date.now());
+  return fetchVerificationResponse(pollUrl, {
+    cache: "no-store",
+    credentials: "omit",
+    headers: token ? { Authorization: `Bearer ${token}` } : {},
+  }, Math.min(VERIFY_OPERATION_FETCH_TIMEOUT_MS, remaining));
+}
+
+async function fetchVerificationResponse(url, init = {}, timeoutMs = 15000) {
+  const controller = new AbortController();
   const timeoutId = window.setTimeout(
     () => controller.abort(),
-    Math.min(VERIFY_OPERATION_FETCH_TIMEOUT_MS, remaining),
+    timeoutMs,
   );
   try {
-    return await fetch(pollUrl, {
-      cache: "no-store",
-      credentials: "omit",
+    const response = await fetch(url, {
+      ...init,
       signal: controller.signal,
     });
+    if (!response.body) return response;
+    const reader = response.body.getReader();
+    const chunks = [];
+    let size = 0;
+    try {
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        size += value.byteLength;
+        if (size > 2 * 1024 * 1024) throw new Error("認証APIの応答が大きすぎます。");
+        chunks.push(value);
+      }
+      return new Response(new Blob(chunks), {
+        status: response.status, statusText: response.statusText, headers: response.headers,
+      });
+    } finally {
+      void reader.cancel().catch(() => {});
+      reader.releaseLock();
+    }
+  } catch (error) {
+    if (controller.signal.aborted) {
+      throw new Error("認証APIの応答がタイムアウトしました。処理状況を確認してから再度お試しください。");
+    }
+    throw error;
   } finally {
     window.clearTimeout(timeoutId);
+    controller.abort();
   }
 }
 
@@ -534,7 +624,7 @@ async function waitForVerificationPollWindow(delayMs, deadline) {
 }
 
 async function loadSessionContext() {
-  const response = await fetch(`${apiBase}/verify/session?token=${encodeURIComponent(token)}`, {
+  const response = await fetchVerificationResponse(`${apiBase}/verify/session?token=${encodeURIComponent(token)}`, {
     cache: "no-store",
     credentials: "omit",
   });
@@ -553,7 +643,7 @@ async function loadSessionContext() {
 }
 
 async function loadGuildContext() {
-  const response = await fetch(`${apiBase}/verify/guild?guild_id=${encodeURIComponent(guildId)}`, {
+  const response = await fetchVerificationResponse(`${apiBase}/verify/guild?guild_id=${encodeURIComponent(guildId)}`, {
     cache: "no-store",
     credentials: "omit",
   });
@@ -678,13 +768,36 @@ function currentRedirectUri() {
 
 function parseOAuthState(value) {
   const raw = String(value ?? "").trim();
-  if (raw.startsWith("guild:")) {
-    return { guildId: raw.slice("guild:".length), token: "" };
+  if (!raw) {
+    return { guildId: "", token: "", state: "", browserBinding: "", valid: false };
   }
-  if (raw.startsWith("token:")) {
-    return { guildId: "", token: raw.slice("token:".length) };
+  try {
+    const stored = JSON.parse(window.sessionStorage.getItem(PENDING_OAUTH_STORAGE_KEY) || "null");
+    if (
+      !stored
+      || stored.state !== raw
+      || typeof stored.browserBinding !== "string"
+      || Date.now() - Number(stored.createdAt || 0) > 10 * 60 * 1000
+    ) {
+      return { guildId: "", token: "", state: raw, browserBinding: "", valid: false };
+    }
+    window.sessionStorage.removeItem(PENDING_OAUTH_STORAGE_KEY);
+    return {
+      guildId: String(stored.guildId || ""),
+      token: String(stored.token || ""),
+      state: raw,
+      browserBinding: stored.browserBinding,
+      valid: true,
+    };
+  } catch {
+    return { guildId: "", token: "", state: raw, browserBinding: "", valid: false };
   }
-  return { guildId: "", token: raw };
+}
+
+function createBrowserBinding() {
+  const bytes = new Uint8Array(32);
+  window.crypto.getRandomValues(bytes);
+  return Array.from(bytes, (value) => value.toString(16).padStart(2, "0")).join("");
 }
 
 function resolveApiBase() {
@@ -919,6 +1032,8 @@ function verificationErrorMessage(status, payload) {
     expired_token: "認証リンクの有効期限が切れています。Discordからもう一度認証リンクを開いてください。",
     already_completed: "この認証リンクは使用済みです。Discordからもう一度認証リンクを開いてください。",
     already_verified: "既に認証済みです。",
+    invalid_oauth_transaction: "認証状態の有効期限が切れたか、認証情報を確認できません。ページから認証をやり直してください。",
+    invalid_issuer: "Discordの認証元を確認できませんでした。ページから認証をやり直してください。",
     missing_token: "認証トークンが送信されていません。",
     missing_guild_id: "認証先サーバーが指定されていません。",
     missing_code: "Discord認証コードが送信されていません。",
