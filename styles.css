@@ -81,6 +81,27 @@ svg {
   gap: 8px;
 }
 
+.verification-explanation {
+  color: var(--text);
+  font-size: 0.9rem;
+  line-height: 1.7;
+}
+
+.verification-explanation summary {
+  cursor: pointer;
+  color: var(--accent-strong);
+  font-weight: 700;
+}
+
+.verification-explanation summary:focus-visible {
+  outline: 3px solid var(--accent-strong);
+  outline-offset: 3px;
+}
+
+.verification-explanation p {
+  margin: 8px 0 0;
+}
+
 .server-card {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -306,6 +327,27 @@ h1 {
   font-weight: 700;
   line-height: 1.55;
   text-align: center;
+}
+
+.verify-alternative {
+  min-height: 44px;
+  border: 1px solid rgba(8, 127, 158, 0.4);
+  border-radius: 8px;
+  padding: 8px 12px;
+  background: transparent;
+  color: #075c73;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.verify-alternative:focus-visible {
+  outline: 3px solid var(--accent-strong);
+  outline-offset: 3px;
+}
+
+.verify-alternative:disabled {
+  cursor: not-allowed;
+  opacity: 0.62;
 }
 
 .return-actions {

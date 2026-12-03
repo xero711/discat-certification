@@ -3,6 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' https://cdn.discordapp.com https://media.discordapp.net data:; connect-src 'self' https://guard-api.xero-x.me http://127.0.0.1:* http://localhost:*; object-src 'none'; base-uri 'none'; form-action 'none'" />
     <meta name="color-scheme" content="dark" />
     <meta name="description" content="Discat Guard のDiscordサーバー認証ページ" />
     <meta name="theme-color" content="#071b22" />
@@ -13,8 +14,8 @@
     <meta property="og:description" content="Discordアカウントと端末情報を確認してサーバー認証を完了します。" />
     <meta name="twitter:card" content="summary" />
     <title>Discat Guard Certification</title>
-    <link rel="stylesheet" href="./styles.css?v=20260618-oauth-scope-1" />
-    <script src="./app.js?v=20261111-oauth-transaction-2" defer></script>
+    <link rel="stylesheet" href="./styles.css?v=20261123-accessible-verification-1" />
+    <script src="./app.js?v=20261123-verification-outcomes-1" defer></script>
   </head>
   <body>
     <main class="verify-shell" aria-live="polite">
@@ -27,7 +28,7 @@
           </div>
         </div>
         <div class="verify-copy">
-          <p class="status-label" data-status-label>認証待ち</p>
+          <p class="status-label" data-status-label>読み込み中</p>
           <h1 id="pageTitle">Discat Guard 認証</h1>
         </div>
 
@@ -39,19 +40,25 @@
             </svg>
           </div>
           <div>
-            <h2 data-state-title>認証を開始できます</h2>
-            <p data-state-message></p>
+            <h2 data-state-title>サーバーを確認しています</h2>
+            <p data-state-message>確認が終わるまでお待ちください。</p>
           </div>
         </div>
 
-        <button class="verify-button" type="button" data-verify-button>
+        <button class="verify-button" type="button" data-verify-button disabled>
           <span class="verify-button__progress" aria-hidden="true"></span>
           <svg viewBox="0 0 24 24" aria-hidden="true">
             <path d="M20 6 9 17l-5-5" />
           </svg>
           <span data-button-label>2秒長押しで認証</span>
         </button>
-        <p class="hold-hint">ボタンを2秒押し続けるとDiscord認証へ進みます。</p>
+        <p class="hold-hint" data-hold-hint hidden>ボタンを2秒押し続けるとDiscord認証へ進みます。</p>
+        <button class="verify-alternative" type="button" data-verify-alternative aria-describedby="alternative-hint" disabled hidden>押し続けずに認証する</button>
+        <p class="hold-hint" id="alternative-hint" data-alternative-hint hidden>押すと2秒後に進みます。待機中は中止できます。</p>
+        <details class="verification-explanation">
+          <summary>認証で確認する情報</summary>
+          <p>Discordアカウントと、ブラウザーや接続に関する情報を確認します。同じブラウザーを共有する人も一致する場合があり、サーバーの設定によっては参加を制限されることがあります。困った場合はサーバーの管理者にお問い合わせください。</p>
+        </details>
 
         <div class="return-actions" data-return-actions hidden>
           <a class="return-button return-button--app" href="#" data-return-app-link>
@@ -62,7 +69,7 @@
             </svg>
             <span>Discordアプリに戻る</span>
           </a>
-          <a class="return-button return-button--web" href="#" target="_blank" rel="noopener" data-return-web-link>
+          <a class="return-button return-button--web" href="#" target="_blank" rel="noopener noreferrer" data-return-web-link>
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <path d="M10 6H6a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4" />
               <path d="M14 4h6v6" />
