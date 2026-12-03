@@ -1,69 +1,116 @@
+/* Discat Guard certification — night checkpoint.
+   One scanner ring is the focal point; everything around it stays quiet.
+   Colours follow the Guard side of the dashboard (visor blue on a night-sea navy). */
+
 :root {
   color-scheme: dark;
-  --bg: #06171d;
-  --bg-soft: #0a222b;
-  --panel: rgba(240, 253, 255, 0.94);
-  --panel-muted: rgba(220, 247, 252, 0.78);
-  --text: #082633;
-  --muted: #527181;
-  --line: rgba(25, 136, 166, 0.22);
-  --accent: #12a9ca;
-  --accent-strong: #087f9e;
-  --success: #07865f;
-  --danger: #b3314d;
-  --warning: #9c6a00;
-  --shadow: 0 28px 80px rgba(0, 14, 24, 0.34);
-  font-family: "Yu Gothic UI", Meiryo, system-ui, sans-serif;
+  --night: #060d1f;
+  --hull: #0b1730;
+  --panel: #0f1f3c;
+  --panel-top: #152b50;
+  --inset: #091429;
+  --line: #1f3a66;
+  --line-strong: #2d4c82;
+  --text: #e8f3ff;
+  --text-strong: #f8fcff;
+  --muted: #a7bddc;
+  --visor: #8fcdff;
+  --visor-strong: #4ea8f0;
+  --visor-ink: #04172f;
+  --signal: #84ebc0;
+  --amber: #f2c166;
+  --alert: #ff8ba1;
+  --discord: #5865f2;
+  --track: rgba(143, 205, 255, 0.2);
+  --tone: var(--visor);
+
+  --r-card: 26px;
+  --r-md: 16px;
+  --r-sm: 12px;
+
+  --fs-xs: 0.75rem;
+  --fs-sm: 0.875rem;
+  --fs-md: 1rem;
+  --fs-lg: 1.25rem;
+
+  font-family: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", "Meiryo", "Noto Sans JP", system-ui, sans-serif;
+  font-synthesis: none;
+  -webkit-text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
 }
 
-* {
+*,
+*::before,
+*::after {
   box-sizing: border-box;
 }
 
+[hidden] {
+  display: none !important;
+}
+
+html {
+  background: var(--night);
+}
+
+/* The page is a single control surface: long-pressing anywhere (above all the hold button)
+   must not start text selection, the iOS callout or an image drag on phones. */
 body {
+  position: relative;
   min-height: 100vh;
+  min-height: 100dvh;
   margin: 0;
   background:
-    linear-gradient(130deg, rgba(111, 232, 255, 0.18), transparent 38%),
-    linear-gradient(310deg, rgba(117, 245, 186, 0.14), transparent 35%),
-    radial-gradient(circle at 72% 18%, rgba(196, 249, 255, 0.18), transparent 26%),
-    linear-gradient(180deg, #06171d 0%, #092934 54%, #0d3a47 100%);
+    radial-gradient(ellipse 80% 55% at 50% -8%, rgba(78, 168, 240, 0.24), transparent 70%),
+    radial-gradient(ellipse 60% 40% at 50% 108%, rgba(132, 235, 192, 0.08), transparent 70%),
+    linear-gradient(180deg, var(--hull), var(--night) 60%);
   color: var(--text);
+  font-size: var(--fs-md);
+  font-weight: 500;
+  line-height: 1.7;
+  letter-spacing: 0.02em;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
 }
 
-button,
-input {
-  font: inherit;
-}
-
-.verify-shell {
-  display: grid;
-  min-height: 100vh;
-  place-items: center;
-  padding: 24px;
-}
-
-.verify-card {
-  position: relative;
-  display: grid;
-  width: min(100%, 560px);
-  gap: 18px;
-  border: 1px solid rgba(165, 235, 247, 0.62);
-  border-radius: 8px;
-  padding: clamp(22px, 5vw, 34px);
-  overflow: hidden;
-  background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.92), rgba(233, 250, 254, 0.82)),
-    var(--panel);
-  box-shadow: var(--shadow);
-}
-
-.verify-card::before {
+/* Faint checkpoint grid, fading out from the top. */
+body::before {
   content: "";
-  position: absolute;
+  position: fixed;
   inset: 0;
-  border-top: 4px solid rgba(18, 169, 202, 0.72);
+  z-index: 0;
+  background-image:
+    linear-gradient(rgba(143, 205, 255, 0.06) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(143, 205, 255, 0.06) 1px, transparent 1px);
+  background-size: 32px 32px;
+  background-position: center top;
+  -webkit-mask-image: radial-gradient(ellipse 70% 60% at 50% 20%, #000, transparent 75%);
+  mask-image: radial-gradient(ellipse 70% 60% at 50% 20%, #000, transparent 75%);
   pointer-events: none;
+}
+
+img {
+  -webkit-user-drag: none;
+}
+
+button {
+  font: inherit;
+  letter-spacing: inherit;
+}
+
+h1,
+h2,
+p {
+  margin: 0;
+}
+
+/* Keep Japanese headings from leaving a single character on the last line. */
+h1,
+h2,
+.server-meta strong {
+  text-wrap: pretty;
+  word-break: auto-phrase;
 }
 
 svg {
@@ -76,363 +123,619 @@ svg {
   stroke-linejoin: round;
 }
 
-.verify-copy {
+/* ---------- layout ---------- */
+
+.verify-shell {
+  position: relative;
+  z-index: 1;
   display: grid;
+  min-height: 100vh;
+  min-height: 100dvh;
+  place-items: center;
+  padding:
+    max(24px, env(safe-area-inset-top))
+    max(16px, env(safe-area-inset-right))
+    max(28px, env(safe-area-inset-bottom))
+    max(16px, env(safe-area-inset-left));
+}
+
+.verify-card {
+  position: relative;
+  display: grid;
+  width: min(100%, 460px);
+  gap: 18px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-card);
+  padding: 22px clamp(18px, 5vw, 30px) 26px;
+  background: linear-gradient(180deg, var(--panel-top), var(--panel) 34%);
+  box-shadow:
+    0 32px 80px rgba(0, 4, 14, 0.6),
+    inset 0 1px 0 rgba(232, 243, 255, 0.05);
+}
+
+/* A hairline in the current status colour along the top edge. */
+.verify-card::before {
+  content: "";
+  position: absolute;
+  top: -1px;
+  left: 28px;
+  right: 28px;
+  height: 2px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, transparent, var(--tone), transparent);
+  opacity: 0.85;
+  transition: background 240ms ease;
+}
+
+/* Status colour for the whole card, taken from the state panel. */
+.verify-card:has([data-state-panel][data-tone="success"]) {
+  --tone: var(--signal);
+}
+
+.verify-card:has([data-state-panel][data-tone="warning"]) {
+  --tone: var(--amber);
+}
+
+.verify-card:has([data-state-panel][data-tone="error"]) {
+  --tone: var(--alert);
+}
+
+/* ---------- header ---------- */
+
+.verify-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 12px;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.brand-mark {
+  display: grid;
+  flex: 0 0 auto;
+  width: 34px;
+  height: 34px;
+  place-items: center;
+  border-radius: 10px;
+  background: linear-gradient(150deg, var(--visor), var(--visor-strong));
+  color: var(--visor-ink);
+  box-shadow: 0 6px 18px rgba(78, 168, 240, 0.3);
+}
+
+.brand-mark svg {
+  width: 20px;
+  height: 20px;
+  stroke-width: 2.2;
+}
+
+h1 {
+  color: var(--text-strong);
+  font-size: var(--fs-md);
+  font-weight: 800;
+  line-height: 1.3;
+  letter-spacing: 0.04em;
+}
+
+.status-label {
+  display: inline-flex;
+  align-items: center;
   gap: 8px;
-}
-
-.verification-explanation {
-  color: var(--text);
-  font-size: 0.9rem;
-  line-height: 1.7;
-}
-
-.verification-explanation summary {
-  cursor: pointer;
-  color: var(--accent-strong);
+  min-height: 30px;
+  border: 1px solid color-mix(in srgb, var(--tone) 42%, transparent);
+  border-radius: 999px;
+  padding: 3px 12px 3px 10px;
+  background: color-mix(in srgb, var(--tone) 12%, transparent);
+  color: var(--tone);
+  font-size: var(--fs-xs);
   font-weight: 700;
+  line-height: 1.4;
+  white-space: nowrap;
 }
 
-.verification-explanation summary:focus-visible {
-  outline: 3px solid var(--accent-strong);
-  outline-offset: 3px;
+.status-label::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+  box-shadow: 0 0 0 3px color-mix(in srgb, currentColor 24%, transparent);
 }
 
-.verification-explanation p {
-  margin: 8px 0 0;
-}
+/* ---------- server ---------- */
 
 .server-card {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   align-items: center;
-  gap: 12px;
+  gap: 14px;
   min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  padding: 14px 16px;
+  background: var(--inset);
 }
 
 .server-card[data-has-icon="true"] {
-  grid-template-columns: 56px minmax(0, 1fr);
+  grid-template-columns: 52px minmax(0, 1fr);
 }
 
 .server-icon-image {
-  width: 56px;
-  height: 56px;
-  border-radius: 8px;
   display: block;
+  width: 52px;
+  height: 52px;
+  border-radius: 14px;
   object-fit: cover;
-}
-
-.server-icon-image[hidden] {
-  display: none;
+  pointer-events: none;
 }
 
 .server-meta {
   display: grid;
-  gap: 3px;
+  gap: 2px;
   min-width: 0;
 }
 
 .server-meta span {
   color: var(--muted);
-  font-size: 0.78rem;
-  font-weight: 800;
+  font-size: var(--fs-xs);
+  font-weight: 700;
   white-space: nowrap;
 }
 
 .server-meta strong {
-  overflow-wrap: break-word;
-  word-break: normal;
-  color: var(--text);
-  font-size: 1.15rem;
-  font-weight: 950;
-  line-height: 1.25;
+  color: var(--text-strong);
+  font-size: var(--fs-lg);
+  font-weight: 800;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
 }
 
-.status-label {
-  margin: 0;
-  color: var(--accent-strong);
-  font-size: 0.78rem;
-  font-weight: 850;
-}
-
-h1,
-h2,
-p {
-  margin: 0;
-}
-
-h1 {
-  color: #062331;
-  font-size: clamp(2rem, 8vw, 3.2rem);
-  font-weight: 950;
-  line-height: 1.02;
-  letter-spacing: 0;
-}
+/* ---------- status panel ---------- */
 
 .verification-state {
+  --tone: var(--visor);
   display: grid;
-  grid-template-columns: 46px minmax(0, 1fr);
-  gap: 14px;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  padding: 14px;
-  background: var(--panel-muted);
+  grid-template-columns: 40px minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  border: 1px solid color-mix(in srgb, var(--tone) 26%, var(--line));
+  border-radius: var(--r-md);
+  padding: 14px 16px;
+  background: color-mix(in srgb, var(--tone) 7%, var(--inset));
+}
+
+.verification-state[data-tone="success"] {
+  --tone: var(--signal);
+}
+
+.verification-state[data-tone="warning"] {
+  --tone: var(--amber);
+}
+
+.verification-state[data-tone="error"] {
+  --tone: var(--alert);
 }
 
 .state-icon {
-  display: inline-grid;
-  width: 46px;
-  height: 46px;
+  display: grid;
+  width: 40px;
+  height: 40px;
   place-items: center;
-  border: 1px solid rgba(18, 169, 202, 0.28);
-  border-radius: 8px;
-  background: rgba(18, 169, 202, 0.1);
-  color: var(--accent-strong);
+  border-radius: var(--r-sm);
+  background: color-mix(in srgb, var(--tone) 15%, transparent);
+  color: var(--tone);
+}
+
+.state-icon svg {
+  width: 22px;
+  height: 22px;
+}
+
+.state-glyph {
+  display: none;
+}
+
+.verification-state:not([data-tone]) .state-glyph--idle,
+.verification-state[data-tone="success"] .state-glyph--success,
+.verification-state[data-tone="warning"] .state-glyph--warning,
+.verification-state[data-tone="error"] .state-glyph--error {
+  display: inline;
+}
+
+.state-copy {
+  min-width: 0;
 }
 
 .verification-state h2 {
-  color: var(--text);
-  font-size: 1rem;
-  font-weight: 900;
-  line-height: 1.4;
+  color: var(--text-strong);
+  font-size: var(--fs-md);
+  font-weight: 800;
+  line-height: 1.5;
 }
 
 .verification-state p {
-  margin-top: 4px;
+  margin-top: 2px;
   color: var(--muted);
-  font-size: 0.9rem;
-  font-weight: 650;
-  line-height: 1.65;
+  font-size: var(--fs-sm);
+  line-height: 1.7;
 }
 
 .verification-state p:empty {
   display: none;
 }
 
-.verification-state[data-tone="success"] {
-  border-color: rgba(7, 134, 95, 0.34);
-  background: rgba(230, 255, 246, 0.88);
-}
+/* ---------- scanner (hold-to-verify button) ---------- */
 
-.verification-state[data-tone="success"] .state-icon {
-  border-color: rgba(7, 134, 95, 0.28);
-  background: rgba(7, 134, 95, 0.08);
-  color: var(--success);
-}
-
-.verification-state[data-tone="error"] {
-  border-color: rgba(179, 49, 77, 0.36);
-  background: rgba(255, 238, 242, 0.9);
-}
-
-.verification-state[data-tone="error"] .state-icon {
-  border-color: rgba(179, 49, 77, 0.28);
-  background: rgba(179, 49, 77, 0.08);
-  color: var(--danger);
-}
-
-.verification-state[data-tone="warning"] {
-  border-color: rgba(156, 106, 0, 0.36);
-  background: rgba(255, 248, 222, 0.9);
-}
-
-.verification-state[data-tone="warning"] .state-icon {
-  border-color: rgba(156, 106, 0, 0.28);
-  background: rgba(156, 106, 0, 0.08);
-  color: var(--warning);
+.scanner {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  padding: 4px 0 2px;
 }
 
 .verify-button {
   --hold-progress: 0;
+  --ring: 7px;
+  --ring-fill: var(--visor);
+  --icon: var(--visor);
   position: relative;
   isolation: isolate;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 52px;
-  border: 1px solid rgba(8, 127, 158, 0.44);
-  border-radius: 8px;
-  padding: 0 18px;
-  gap: 10px;
-  background: linear-gradient(135deg, #0d94b7, #65daf1);
-  color: #052936;
-  box-shadow: 0 18px 36px rgba(18, 169, 202, 0.24);
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: 8px;
+  width: 188px;
+  height: 188px;
+  margin: 16px 0 18px;
+  border: 0;
+  border-radius: 50%;
+  padding: 26px;
+  background: radial-gradient(circle at 50% 36%, #18345f, #0a1630 72%);
+  color: var(--text-strong);
+  box-shadow:
+    0 0 36px rgba(78, 168, 240, 0.16),
+    0 26px 52px rgba(0, 6, 20, 0.6),
+    inset 0 0 34px rgba(78, 168, 240, 0.16);
+  /* The dashed orbit around the scanner. */
+  outline: 1px dashed rgba(143, 205, 255, 0.3);
+  outline-offset: 11px;
   cursor: pointer;
-  font-weight: 900;
-  overflow: hidden;
+  font-size: var(--fs-sm);
+  font-weight: 800;
+  line-height: 1.35;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
   touch-action: manipulation;
+  -webkit-user-select: none;
   user-select: none;
+  -webkit-touch-callout: none;
   transition:
-    border-color 180ms ease,
-    box-shadow 180ms ease,
-    transform 180ms ease,
-    filter 180ms ease;
+    transform 160ms ease,
+    box-shadow 220ms ease,
+    outline-color 220ms ease,
+    opacity 220ms ease;
 }
 
+.verify-button * {
+  pointer-events: none;
+}
+
+/* The ring: --hold-progress (0–1) is driven by app.js while the button is held. */
 .verify-button__progress {
   position: absolute;
   inset: 0;
   z-index: -1;
-  background:
-    linear-gradient(90deg, rgba(117, 245, 186, 0.92), rgba(255, 255, 255, 0.84));
-  opacity: 0;
-  transform: scaleX(var(--hold-progress));
-  transform-origin: left center;
-  transition:
-    opacity 140ms ease,
-    transform 80ms linear;
+  border-radius: 50%;
+  background: conic-gradient(
+    var(--ring-fill) calc(var(--ring-progress, var(--hold-progress)) * 1turn),
+    var(--track) 0
+  );
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - var(--ring) - 0.5px), #000 calc(100% - var(--ring)));
+  mask: radial-gradient(farthest-side, transparent calc(100% - var(--ring) - 0.5px), #000 calc(100% - var(--ring)));
 }
 
-.verify-button svg,
-.verify-button [data-button-label] {
-  position: relative;
-  z-index: 1;
+.verify-button__icon {
+  width: 48px;
+  height: 48px;
+  color: var(--icon);
+  stroke-width: 1.6;
+  transition: color 200ms ease;
 }
 
-.verify-button:hover {
-  filter: brightness(1.04);
+.verify-button__icon--done,
+.verify-button__icon--alert {
+  display: none;
+}
+
+.verify-button__label {
+  max-width: 9em;
+}
+
+.verify-button:not(:disabled):hover {
+  outline-color: rgba(143, 205, 255, 0.55);
+  box-shadow:
+    0 0 44px rgba(78, 168, 240, 0.26),
+    0 26px 52px rgba(0, 6, 20, 0.6),
+    inset 0 0 40px rgba(78, 168, 240, 0.24);
 }
 
 .verify-button:focus-visible {
-  outline: 3px solid rgba(18, 169, 202, 0.28);
-  outline-offset: 3px;
-}
-
-.verify-button:disabled {
-  cursor: not-allowed;
-  filter: grayscale(0.2);
-  opacity: 0.62;
+  outline: 3px solid var(--visor);
+  outline-offset: 9px;
 }
 
 .verify-button.is-holding {
-  border-color: rgba(7, 134, 95, 0.56);
-  box-shadow: 0 20px 42px rgba(7, 134, 95, 0.26);
-  transform: translateY(1px) scale(0.995);
-}
-
-.verify-button.is-holding .verify-button__progress,
-.verify-button.is-complete .verify-button__progress {
-  opacity: 1;
+  --icon: var(--text-strong);
+  transform: scale(0.97);
+  outline-color: rgba(143, 205, 255, 0.7);
+  box-shadow:
+    0 0 56px rgba(78, 168, 240, 0.38),
+    0 26px 52px rgba(0, 6, 20, 0.6),
+    inset 0 0 48px rgba(78, 168, 240, 0.32);
 }
 
 .verify-button.is-complete {
-  border-color: rgba(7, 134, 95, 0.6);
-  background: linear-gradient(135deg, #0a9b73, #75f5ba);
+  --ring-progress: 1;
+  --ring-fill: var(--signal);
+  --icon: var(--signal);
+}
+
+.verify-button.is-complete .verify-button__icon--scan {
+  display: none;
+}
+
+.verify-button.is-complete .verify-button__icon--done {
+  display: block;
+}
+
+.verify-button:disabled {
+  outline-color: rgba(143, 205, 255, 0.16);
+  cursor: not-allowed;
+}
+
+/* Waiting (loading, or Discord is applying the result): the ring turns like a scanner. */
+.verify-card:has([data-state-panel]:not([data-tone])) .verify-button:disabled:not(.is-complete) {
+  --icon: rgba(143, 205, 255, 0.55);
+  cursor: progress;
+}
+
+.verify-card:has([data-state-panel]:not([data-tone])) .verify-button:disabled:not(.is-complete) .verify-button__progress {
+  background:
+    conic-gradient(transparent 0 0.6turn, var(--visor) 0.97turn, transparent 0.97turn),
+    var(--track);
+}
+
+/* Finished states: the ring closes in the status colour and shows a check or a mark. */
+.verify-card:has([data-state-panel][data-tone]) .verify-button:disabled {
+  --ring-progress: 1;
+  --ring-fill: var(--tone);
+  --icon: var(--tone);
+  outline-color: color-mix(in srgb, var(--tone) 32%, transparent);
+  box-shadow:
+    0 0 40px color-mix(in srgb, var(--tone) 18%, transparent),
+    0 26px 52px rgba(0, 6, 20, 0.6),
+    inset 0 0 34px color-mix(in srgb, var(--tone) 12%, transparent);
+}
+
+.verify-card:has([data-state-panel][data-tone="success"]) .verify-button:disabled .verify-button__icon--scan,
+.verify-card:has([data-state-panel][data-tone="warning"]) .verify-button:disabled .verify-button__icon--scan,
+.verify-card:has([data-state-panel][data-tone="error"]) .verify-button:disabled .verify-button__icon--scan {
+  display: none;
+}
+
+.verify-card:has([data-state-panel][data-tone="success"]) .verify-button:disabled .verify-button__icon--done,
+.verify-card:has([data-state-panel][data-tone="warning"]) .verify-button:disabled .verify-button__icon--alert,
+.verify-card:has([data-state-panel][data-tone="error"]) .verify-button:disabled .verify-button__icon--alert {
+  display: block;
+}
+
+.verify-card:has([data-state-panel][data-tone="error"]) .verify-button:disabled {
+  opacity: 0.78;
 }
 
 .hold-hint {
-  margin: -4px 0 0;
+  max-width: 22em;
   color: var(--muted);
-  font-size: 0.82rem;
-  font-weight: 700;
-  line-height: 1.55;
+  font-size: var(--fs-sm);
+  line-height: 1.6;
   text-align: center;
+}
+
+.hold-hint--small {
+  margin-top: -4px;
+  font-size: var(--fs-xs);
 }
 
 .verify-alternative {
   min-height: 44px;
-  border: 1px solid rgba(8, 127, 158, 0.4);
-  border-radius: 8px;
-  padding: 8px 12px;
-  background: transparent;
-  color: #075c73;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  padding: 8px 20px;
+  background: rgba(143, 205, 255, 0.04);
+  color: var(--visor);
+  font-size: var(--fs-sm);
   font-weight: 700;
   cursor: pointer;
+  touch-action: manipulation;
+  transition:
+    background-color 160ms ease,
+    border-color 160ms ease;
+}
+
+.verify-alternative:hover {
+  border-color: var(--visor-strong);
+  background: rgba(143, 205, 255, 0.1);
 }
 
 .verify-alternative:focus-visible {
-  outline: 3px solid var(--accent-strong);
+  outline: 3px solid var(--visor);
   outline-offset: 3px;
 }
 
 .verify-alternative:disabled {
   cursor: not-allowed;
-  opacity: 0.62;
+  opacity: 0.6;
 }
+
+/* ---------- back to Discord ---------- */
 
 .return-actions {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: minmax(0, 1fr);
   gap: 10px;
-}
-
-.return-actions[hidden] {
-  display: none;
 }
 
 .return-button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 48px;
-  border: 1px solid rgba(88, 101, 242, 0.36);
-  border-radius: 8px;
-  padding: 0 14px;
   gap: 9px;
-  color: #f8fbff;
-  background: #5865f2;
-  font-size: 0.92rem;
-  font-weight: 900;
+  min-height: 50px;
+  border: 1px solid transparent;
+  border-radius: 14px;
+  padding: 8px 14px;
+  color: #ffffff;
+  background: var(--discord);
+  box-shadow: 0 12px 28px rgba(88, 101, 242, 0.3);
+  font-size: var(--fs-sm);
+  font-weight: 800;
+  line-height: 1.4;
   text-align: center;
   text-decoration: none;
+  touch-action: manipulation;
+  transition: filter 160ms ease;
 }
 
 .return-button--web {
-  border-color: rgba(8, 127, 158, 0.26);
-  color: #083040;
-  background: rgba(220, 247, 252, 0.92);
+  border-color: var(--line-strong);
+  background: rgba(143, 205, 255, 0.05);
+  color: var(--text);
+  box-shadow: none;
 }
 
 .return-button:hover {
-  filter: brightness(1.04);
+  filter: brightness(1.08);
 }
 
 .return-button:focus-visible {
-  outline: 3px solid rgba(88, 101, 242, 0.24);
+  outline: 3px solid var(--visor);
   outline-offset: 3px;
 }
 
 .return-button svg {
   flex: 0 0 auto;
+  width: 20px;
+  height: 20px;
 }
+
+/* ---------- what gets checked ---------- */
+
+.verification-explanation {
+  border-top: 1px solid var(--line);
+  padding-top: 12px;
+  color: var(--muted);
+  font-size: var(--fs-sm);
+  line-height: 1.75;
+}
+
+.verification-explanation summary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 40px;
+  color: var(--text);
+  font-weight: 700;
+  cursor: pointer;
+  list-style: none;
+}
+
+.verification-explanation summary::-webkit-details-marker {
+  display: none;
+}
+
+.verification-explanation summary::before {
+  content: "";
+  flex: 0 0 auto;
+  width: 7px;
+  height: 7px;
+  margin: 0 3px;
+  border-right: 2px solid var(--visor);
+  border-bottom: 2px solid var(--visor);
+  transform: rotate(-45deg);
+  transition: transform 180ms ease;
+}
+
+.verification-explanation[open] summary::before {
+  transform: rotate(45deg);
+}
+
+.verification-explanation summary:focus-visible {
+  border-radius: 8px;
+  outline: 3px solid var(--visor);
+  outline-offset: 3px;
+}
+
+.verification-explanation p {
+  margin: 4px 0 2px;
+}
+
+/* ---------- phones ---------- */
 
 @media (max-width: 560px) {
   .verify-shell {
-    place-items: stretch;
-    padding: 14px;
+    padding:
+      max(14px, env(safe-area-inset-top))
+      max(12px, env(safe-area-inset-right))
+      max(20px, env(safe-area-inset-bottom))
+      max(12px, env(safe-area-inset-left));
   }
 
   .verify-card {
-    align-self: center;
+    gap: 16px;
+    border-radius: 22px;
+    padding: 18px 16px 22px;
   }
 
+  .server-card,
   .verification-state {
-    grid-template-columns: 1fr;
+    padding: 12px 14px;
   }
 
-  .state-icon {
-    width: 42px;
-    height: 42px;
+  .verify-button {
+    width: 172px;
+    height: 172px;
+    margin: 14px 0 16px;
+    padding: 22px;
   }
 
-  .return-actions {
-    grid-template-columns: 1fr;
-  }
 }
+
+/* ---------- motion ---------- */
 
 @media (prefers-reduced-motion: no-preference) {
   .verify-card {
-    animation: card-in 420ms ease-out both;
+    animation: card-in 420ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
   }
 
-  .verify-button.is-holding {
-    animation: hold-pulse 900ms ease-in-out infinite alternate;
+  /* The ready scanner breathes softly so the next step is obvious. */
+  .verify-button:not(:disabled):not(.is-holding):not(.is-complete) {
+    animation: scanner-ready 2.6s ease-in-out infinite;
+  }
+
+  .verify-card:has([data-state-panel]:not([data-tone])) .verify-button:disabled:not(.is-complete) .verify-button__progress {
+    animation: scanner-spin 1.15s linear infinite;
   }
 
   @keyframes card-in {
     from {
       opacity: 0;
-      transform: translateY(14px);
+      transform: translateY(12px);
     }
     to {
       opacity: 1;
@@ -440,12 +743,27 @@ h1 {
     }
   }
 
-  @keyframes hold-pulse {
-    from {
-      box-shadow: 0 18px 34px rgba(18, 169, 202, 0.22);
+  @keyframes scanner-ready {
+    0%,
+    100% {
+      outline-color: rgba(143, 205, 255, 0.3);
+      box-shadow:
+        0 0 36px rgba(78, 168, 240, 0.16),
+        0 26px 52px rgba(0, 6, 20, 0.6),
+        inset 0 0 34px rgba(78, 168, 240, 0.16);
     }
+    50% {
+      outline-color: rgba(143, 205, 255, 0.6);
+      box-shadow:
+        0 0 52px rgba(78, 168, 240, 0.3),
+        0 26px 52px rgba(0, 6, 20, 0.6),
+        inset 0 0 40px rgba(78, 168, 240, 0.24);
+    }
+  }
+
+  @keyframes scanner-spin {
     to {
-      box-shadow: 0 22px 48px rgba(7, 134, 95, 0.34);
+      transform: rotate(1turn);
     }
   }
 }

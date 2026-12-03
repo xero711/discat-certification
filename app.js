@@ -164,10 +164,9 @@ function initializeVerifyHoldButton() {
   button.addEventListener("keydown", handleVerifyHoldKeyDown);
   button.addEventListener("keyup", handleVerifyHoldKeyUp);
   button.addEventListener("blur", cancelVerifyHold);
+  // A long press on a phone opens the context menu or starts text selection; neither belongs on a hold button.
   button.addEventListener("contextmenu", (event) => {
-    if (holdState.active) {
-      event.preventDefault();
-    }
+    event.preventDefault();
   });
   elements.alternativeButton?.addEventListener("click", (event) => {
     if (holdState.active && holdState.automatic) {

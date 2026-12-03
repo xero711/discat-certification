@@ -2,11 +2,11 @@
 <html lang="ja">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' https://cdn.discordapp.com https://media.discordapp.net data:; connect-src 'self' https://guard-api.xero-x.me http://127.0.0.1:* http://localhost:*; object-src 'none'; base-uri 'none'; form-action 'none'" />
     <meta name="color-scheme" content="dark" />
     <meta name="description" content="Discat Guard のDiscordサーバー認証ページ" />
-    <meta name="theme-color" content="#071b22" />
+    <meta name="theme-color" content="#060d1f" />
     <meta property="og:locale" content="ja_JP" />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Discat Guard" />
@@ -14,51 +14,76 @@
     <meta property="og:description" content="Discordアカウントと端末情報を確認してサーバー認証を完了します。" />
     <meta name="twitter:card" content="summary" />
     <title>Discat Guard Certification</title>
-    <link rel="stylesheet" href="./styles.css?v=20261123-accessible-verification-1" />
-    <script src="./app.js?v=20261123-verification-outcomes-1" defer></script>
+    <link rel="stylesheet" href="./styles.css?v=20261203-security-1" />
+    <script src="./app.js?v=20261203-security-1" defer></script>
   </head>
   <body>
     <main class="verify-shell" aria-live="polite">
       <section class="verify-card" aria-labelledby="pageTitle">
+        <header class="verify-header">
+          <div class="brand">
+            <span class="brand-mark" aria-hidden="true">
+              <svg viewBox="0 0 24 24">
+                <path d="M12 3.2 5.2 5.7v5.2c0 4.4 2.7 8.2 6.8 9.9 4.1-1.7 6.8-5.5 6.8-9.9V5.7L12 3.2Z" />
+                <path d="M9.1 12.1 11 14l4.1-4.4" />
+              </svg>
+            </span>
+            <h1 id="pageTitle">Discat Guard 認証</h1>
+          </div>
+          <p class="status-label" data-status-label>読み込み中</p>
+        </header>
+
         <div class="server-card" data-server-card>
-          <img class="server-icon-image" data-server-icon-image alt="" hidden />
+          <img class="server-icon-image" data-server-icon-image alt="" draggable="false" hidden />
           <div class="server-meta">
             <span>認証先サーバー</span>
             <strong data-server-name>読み込み中</strong>
           </div>
-        </div>
-        <div class="verify-copy">
-          <p class="status-label" data-status-label>読み込み中</p>
-          <h1 id="pageTitle">Discat Guard 認証</h1>
         </div>
 
         <div class="verification-state" data-state-panel>
           <div class="state-icon" aria-hidden="true">
             <svg viewBox="0 0 24 24">
               <path d="M12 3.2 5.2 5.7v5.2c0 4.4 2.7 8.2 6.8 9.9 4.1-1.7 6.8-5.5 6.8-9.9V5.7L12 3.2Z" />
-              <path d="M9.1 12.1 11 14l4.1-4.4" />
+              <g class="state-glyph state-glyph--idle"><circle cx="12" cy="10.4" r="1.7" /><path d="M12 12.1v2.7" /></g>
+              <g class="state-glyph state-glyph--success"><path d="M9.1 12.1 11 14l4.1-4.4" /></g>
+              <g class="state-glyph state-glyph--warning"><path d="M12 8.2v4" /><path d="M12 15.4h.01" /></g>
+              <g class="state-glyph state-glyph--error"><path d="m9.8 9.6 4.4 4.4" /><path d="m14.2 9.6-4.4 4.4" /></g>
             </svg>
           </div>
-          <div>
+          <div class="state-copy">
             <h2 data-state-title>サーバーを確認しています</h2>
             <p data-state-message>確認が終わるまでお待ちください。</p>
           </div>
         </div>
 
-        <button class="verify-button" type="button" data-verify-button disabled>
-          <span class="verify-button__progress" aria-hidden="true"></span>
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M20 6 9 17l-5-5" />
-          </svg>
-          <span data-button-label>2秒長押しで認証</span>
-        </button>
-        <p class="hold-hint" data-hold-hint hidden>ボタンを2秒押し続けるとDiscord認証へ進みます。</p>
-        <button class="verify-alternative" type="button" data-verify-alternative aria-describedby="alternative-hint" disabled hidden>押し続けずに認証する</button>
-        <p class="hold-hint" id="alternative-hint" data-alternative-hint hidden>押すと2秒後に進みます。待機中は中止できます。</p>
-        <details class="verification-explanation">
-          <summary>認証で確認する情報</summary>
-          <p>Discordアカウントと、ブラウザーや接続に関する情報を確認します。同じブラウザーを共有する人も一致する場合があり、サーバーの設定によっては参加を制限されることがあります。困った場合はサーバーの管理者にお問い合わせください。</p>
-        </details>
+        <div class="scanner">
+          <button class="verify-button" type="button" data-verify-button disabled>
+            <span class="verify-button__progress" aria-hidden="true"></span>
+            <svg class="verify-button__icon verify-button__icon--scan" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M12 10a2 2 0 0 0-2 2c0 1.02-.1 2.51-.26 4" />
+              <path d="M14 13.12c0 2.38 0 6.38-1 8.88" />
+              <path d="M17.29 21.02c.12-.6.43-2.3.5-3.02" />
+              <path d="M2 12a10 10 0 0 1 18-6" />
+              <path d="M2 16h.01" />
+              <path d="M21.8 16c.2-2 .131-5.354 0-6" />
+              <path d="M5 19.5C5.5 18 6 15 6 12a6 6 0 0 1 .34-2" />
+              <path d="M8.65 22c.21-.66.45-1.32.57-2" />
+              <path d="M9 6.8a6 6 0 0 1 9 5.2v2" />
+            </svg>
+            <svg class="verify-button__icon verify-button__icon--done" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M20 6 9 17l-5-5" />
+            </svg>
+            <svg class="verify-button__icon verify-button__icon--alert" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M12 7.5v6" />
+              <path d="M12 17.5h.01" />
+            </svg>
+            <span class="verify-button__label" data-button-label>2秒長押しで認証</span>
+          </button>
+          <p class="hold-hint" data-hold-hint hidden>ボタンを2秒押し続けるとDiscord認証へ進みます。</p>
+          <button class="verify-alternative" type="button" data-verify-alternative aria-describedby="alternative-hint" disabled hidden>押し続けずに認証する</button>
+          <p class="hold-hint hold-hint--small" id="alternative-hint" data-alternative-hint hidden>押すと2秒後に進みます。待機中は中止できます。</p>
+        </div>
 
         <div class="return-actions" data-return-actions hidden>
           <a class="return-button return-button--app" href="#" data-return-app-link>
@@ -78,6 +103,11 @@
             <span>ブラウザ版Discordを開く</span>
           </a>
         </div>
+
+        <details class="verification-explanation">
+          <summary>認証で確認する情報</summary>
+          <p>Discordアカウントと、ブラウザーや接続に関する情報を確認します。同じブラウザーを共有する人も一致する場合があり、サーバーの設定によっては参加を制限されることがあります。困った場合はサーバーの管理者にお問い合わせください。</p>
+        </details>
       </section>
     </main>
   </body>
