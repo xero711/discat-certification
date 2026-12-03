@@ -21,9 +21,7 @@ const elements = {
   message: document.querySelector("[data-state-message]"),
   button: document.querySelector("[data-verify-button]"),
   buttonLabel: document.querySelector("[data-button-label]"),
-  alternativeButton: document.querySelector("[data-verify-alternative]"),
   holdHint: document.querySelector("[data-hold-hint]"),
-  alternativeHint: document.querySelector("[data-alternative-hint]"),
   serverName: document.querySelector("[data-server-name]"),
   serverCard: document.querySelector("[data-server-card]"),
   serverIconImage: document.querySelector("[data-server-icon-image]"),
@@ -45,7 +43,6 @@ let restrictedGuildCheckEnabled = true;
 let buttonAction = startDiscordOAuth;
 const holdState = {
   active: false,
-  automatic: false,
   completed: false,
   startedAt: 0,
   pointerId: null,
@@ -168,31 +165,23 @@ function initializeVerifyHoldButton() {
   button.addEventListener("contextmenu", (event) => {
     event.preventDefault();
   });
-  elements.alternativeButton?.addEventListener("click", (event) => {
-    if (holdState.active && holdState.automatic) {
-      cancelVerifyHold(true);
-      return;
-    }
-    beginVerifyHold(event, true);
-  });
 }
 
-function beginVerifyHold(event, automatic = false) {
+function beginVerifyHold(event) {
   const button = elements.button;
   if (!button || button.disabled || holdState.active || holdState.completed) {
     return;
   }
   const isPointerEvent = typeof PointerEvent !== "undefined" && event instanceof PointerEvent;
-  if (!automatic && isPointerEvent && event.button !== 0) {
+  if (isPointerEvent && event.button !== 0) {
     return;
   }
   event.preventDefault();
   holdState.active = true;
-  holdState.automatic = automatic;
   holdState.completed = false;
   holdState.startedAt = performance.now();
   holdState.baseLabel = elements.buttonLabel?.textContent || DEFAULT_VERIFY_BUTTON_LABEL;
-  holdState.pointerId = !automatic && isPointerEvent ? event.pointerId : null;
+  holdState.pointerId = isPointerEvent ? event.pointerId : null;
   if (holdState.pointerId !== null && typeof button.setPointerCapture === "function") {
     try {
       button.setPointerCapture(holdState.pointerId);
@@ -202,9 +191,6 @@ function beginVerifyHold(event, automatic = false) {
   }
   button.classList.add("is-holding");
   button.classList.remove("is-complete");
-  if (elements.alternativeButton && automatic) {
-    elements.alternativeButton.textContent = "認証を中止する";
-  }
   updateVerifyHoldProgress(0);
   holdState.timerId = window.setTimeout(completeVerifyHold, VERIFY_HOLD_DURATION_MS);
   holdState.frameId = window.requestAnimationFrame(updateVerifyHoldFrame);
@@ -243,7 +229,7 @@ function updateVerifyHoldProgress(progress) {
     return;
   }
   const remaining = Math.max(1, Math.ceil((VERIFY_HOLD_DURATION_MS * (1 - progress)) / 1000));
-  const label = holdState.automatic ? `認証まで ${remaining}秒` : `そのまま長押し ${remaining}秒`;
+  const label = `そのまま長押し ${remaining}秒`;
   if (elements.buttonLabel.textContent !== label) {
     elements.buttonLabel.textContent = label;
   }
@@ -276,44 +262,30 @@ function completeVerifyHold() {
   });
 }
 
-function cancelVerifyHold(force = false) {
+function cancelVerifyHold() {
   if (!holdState.active) {
-    return;
-  }
-  if (holdState.automatic && !force) {
     return;
   }
   clearVerifyHoldTimers();
   releaseVerifyPointerCapture();
   holdState.active = false;
-  holdState.automatic = false;
   elements.button?.classList.remove("is-holding");
   elements.button?.style.setProperty("--hold-progress", "0");
   if (elements.buttonLabel) {
     elements.buttonLabel.textContent = holdState.baseLabel || DEFAULT_VERIFY_BUTTON_LABEL;
   }
-  if (elements.alternativeButton) {
-    elements.alternativeButton.textContent = "押し続けずに認証する";
-  }
 }
 
 function resetVerifyHoldButton() {
-  cancelVerifyHold(true);
+  cancelVerifyHold();
   holdState.completed = false;
-  holdState.automatic = false;
   elements.button?.classList.remove("is-holding", "is-complete");
   elements.button?.style.setProperty("--hold-progress", "0");
 }
 
 function setVerifyControlsDisabled(disabled) {
   if (elements.button) elements.button.disabled = disabled;
-  if (elements.alternativeButton) {
-    elements.alternativeButton.disabled = disabled;
-    elements.alternativeButton.hidden = disabled;
-    elements.alternativeButton.textContent = "押し続けずに認証する";
-  }
   if (elements.holdHint) elements.holdHint.hidden = disabled;
-  if (elements.alternativeHint) elements.alternativeHint.hidden = disabled;
 }
 
 function clearVerifyHoldTimers() {

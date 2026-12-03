@@ -1,13 +1,13 @@
 /* Discat Guard certification — night checkpoint.
-   One scanner ring is the focal point; everything around it stays quiet.
-   Colours follow the Guard side of the dashboard (visor blue on a night-sea navy). */
+   Colours follow the Guard side of the dashboard (visor blue on a night-sea navy).
+   PC (861px and up): two panes side by side — the server on the left, status and the button on the right.
+   Phone (860px and below): a full-screen app view with the button docked at the bottom, within thumb reach. */
 
 :root {
   color-scheme: dark;
   --night: #060d1f;
   --hull: #0b1730;
   --panel: #0f1f3c;
-  --panel-top: #152b50;
   --inset: #091429;
   --line: #1f3a66;
   --line-strong: #2d4c82;
@@ -21,10 +21,9 @@
   --amber: #f2c166;
   --alert: #ff8ba1;
   --discord: #5865f2;
-  --track: rgba(143, 205, 255, 0.2);
   --tone: var(--visor);
 
-  --r-card: 26px;
+  --r-card: 28px;
   --r-md: 16px;
   --r-sm: 12px;
 
@@ -62,7 +61,7 @@ body {
   margin: 0;
   background:
     radial-gradient(ellipse 80% 55% at 50% -8%, rgba(78, 168, 240, 0.24), transparent 70%),
-    radial-gradient(ellipse 60% 40% at 50% 108%, rgba(132, 235, 192, 0.08), transparent 70%),
+    radial-gradient(ellipse 60% 40% at 50% 108%, rgba(132, 235, 192, 0.07), transparent 70%),
     linear-gradient(180deg, var(--hull), var(--night) 60%);
   color: var(--text);
   font-size: var(--fs-md);
@@ -123,48 +122,13 @@ svg {
   stroke-linejoin: round;
 }
 
-/* ---------- layout ---------- */
-
 .verify-shell {
   position: relative;
   z-index: 1;
-  display: grid;
-  min-height: 100vh;
-  min-height: 100dvh;
-  place-items: center;
-  padding:
-    max(24px, env(safe-area-inset-top))
-    max(16px, env(safe-area-inset-right))
-    max(28px, env(safe-area-inset-bottom))
-    max(16px, env(safe-area-inset-left));
 }
 
 .verify-card {
   position: relative;
-  display: grid;
-  width: min(100%, 460px);
-  gap: 18px;
-  border: 1px solid var(--line);
-  border-radius: var(--r-card);
-  padding: 22px clamp(18px, 5vw, 30px) 26px;
-  background: linear-gradient(180deg, var(--panel-top), var(--panel) 34%);
-  box-shadow:
-    0 32px 80px rgba(0, 4, 14, 0.6),
-    inset 0 1px 0 rgba(232, 243, 255, 0.05);
-}
-
-/* A hairline in the current status colour along the top edge. */
-.verify-card::before {
-  content: "";
-  position: absolute;
-  top: -1px;
-  left: 28px;
-  right: 28px;
-  height: 2px;
-  border-radius: 2px;
-  background: linear-gradient(90deg, transparent, var(--tone), transparent);
-  opacity: 0.85;
-  transition: background 240ms ease;
 }
 
 /* Status colour for the whole card, taken from the state panel. */
@@ -180,15 +144,7 @@ svg {
   --tone: var(--alert);
 }
 
-/* ---------- header ---------- */
-
-.verify-header {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px 12px;
-}
+/* ---------- brand ---------- */
 
 .brand {
   display: flex;
@@ -223,6 +179,64 @@ h1 {
   letter-spacing: 0.04em;
 }
 
+/* ---------- server ---------- */
+
+.server-card {
+  display: grid;
+  min-width: 0;
+}
+
+.server-avatar {
+  position: relative;
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  overflow: hidden;
+  background: linear-gradient(150deg, #1f3d6c, #12264a);
+  color: var(--visor);
+  box-shadow:
+    inset 0 0 0 1px var(--line-strong),
+    0 14px 32px rgba(0, 6, 20, 0.45);
+}
+
+.server-avatar__fallback {
+  width: 44%;
+  height: 44%;
+  stroke-width: 1.8;
+}
+
+.server-icon-image {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+}
+
+.server-meta {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.server-meta span {
+  color: var(--muted);
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.server-meta strong {
+  color: var(--text-strong);
+  font-weight: 800;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+/* ---------- status ---------- */
+
 .status-label {
   display: inline-flex;
   align-items: center;
@@ -247,56 +261,6 @@ h1 {
   background: currentColor;
   box-shadow: 0 0 0 3px color-mix(in srgb, currentColor 24%, transparent);
 }
-
-/* ---------- server ---------- */
-
-.server-card {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  align-items: center;
-  gap: 14px;
-  min-width: 0;
-  border: 1px solid var(--line);
-  border-radius: var(--r-md);
-  padding: 14px 16px;
-  background: var(--inset);
-}
-
-.server-card[data-has-icon="true"] {
-  grid-template-columns: 52px minmax(0, 1fr);
-}
-
-.server-icon-image {
-  display: block;
-  width: 52px;
-  height: 52px;
-  border-radius: 14px;
-  object-fit: cover;
-  pointer-events: none;
-}
-
-.server-meta {
-  display: grid;
-  gap: 2px;
-  min-width: 0;
-}
-
-.server-meta span {
-  color: var(--muted);
-  font-size: var(--fs-xs);
-  font-weight: 700;
-  white-space: nowrap;
-}
-
-.server-meta strong {
-  color: var(--text-strong);
-  font-size: var(--fs-lg);
-  font-weight: 800;
-  line-height: 1.35;
-  overflow-wrap: anywhere;
-}
-
-/* ---------- status panel ---------- */
 
 .verification-state {
   --tone: var(--visor);
@@ -370,123 +334,151 @@ h1 {
   display: none;
 }
 
-/* ---------- scanner (hold-to-verify button) ---------- */
+/* ---------- the hold button ---------- */
 
-.scanner {
+.verify-action {
   display: grid;
-  justify-items: center;
-  gap: 12px;
-  padding: 4px 0 2px;
+  gap: 10px;
 }
 
+/* Once the result is in, the Discord buttons take the button's place. */
+.verify-dock:has(.return-actions:not([hidden])) .verify-action {
+  display: none;
+}
+
+.hold-hint {
+  color: var(--muted);
+  font-size: var(--fs-sm);
+  line-height: 1.6;
+  text-align: center;
+}
+
+/* A chunky key with a coloured lip underneath: it sinks while held,
+   and a mint fill sweeps across it over the 2 seconds (--hold-progress, set by app.js). */
 .verify-button {
   --hold-progress: 0;
-  --ring: 7px;
-  --ring-fill: var(--visor);
-  --icon: var(--visor);
+  --lip: #2b6fb8;
   position: relative;
   isolation: isolate;
-  display: grid;
-  place-items: center;
-  align-content: center;
-  gap: 8px;
-  width: 188px;
-  height: 188px;
-  margin: 16px 0 18px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 62px;
+  margin-bottom: 6px;
   border: 0;
-  border-radius: 50%;
-  padding: 26px;
-  background: radial-gradient(circle at 50% 36%, #18345f, #0a1630 72%);
-  color: var(--text-strong);
+  border-radius: 20px;
+  padding: 10px 24px;
+  overflow: hidden;
+  background: linear-gradient(180deg, #b9e0ff 0%, #86c6f8 52%, #62adef 100%);
+  color: #052448;
   box-shadow:
-    0 0 36px rgba(78, 168, 240, 0.16),
-    0 26px 52px rgba(0, 6, 20, 0.6),
-    inset 0 0 34px rgba(78, 168, 240, 0.16);
-  /* The dashed orbit around the scanner. */
-  outline: 1px dashed rgba(143, 205, 255, 0.3);
-  outline-offset: 11px;
+    0 6px 0 var(--lip),
+    0 16px 30px rgba(40, 120, 210, 0.34),
+    inset 0 2px 0 rgba(255, 255, 255, 0.6);
   cursor: pointer;
-  font-size: var(--fs-sm);
+  font-size: 1.0625rem;
   font-weight: 800;
   line-height: 1.35;
-  text-align: center;
+  letter-spacing: 0.05em;
   font-variant-numeric: tabular-nums;
   touch-action: manipulation;
   -webkit-user-select: none;
   user-select: none;
   -webkit-touch-callout: none;
+  transform: translateY(0);
   transition:
-    transform 160ms ease,
-    box-shadow 220ms ease,
-    outline-color 220ms ease,
-    opacity 220ms ease;
+    transform 110ms ease,
+    box-shadow 110ms ease,
+    filter 160ms ease;
 }
 
 .verify-button * {
   pointer-events: none;
 }
 
-/* The ring: --hold-progress (0–1) is driven by app.js while the button is held. */
 .verify-button__progress {
   position: absolute;
   inset: 0;
   z-index: -1;
-  border-radius: 50%;
-  background: conic-gradient(
-    var(--ring-fill) calc(var(--ring-progress, var(--hold-progress)) * 1turn),
-    var(--track) 0
-  );
-  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - var(--ring) - 0.5px), #000 calc(100% - var(--ring)));
-  mask: radial-gradient(farthest-side, transparent calc(100% - var(--ring) - 0.5px), #000 calc(100% - var(--ring)));
+  background: linear-gradient(90deg, #dcfcec, #92efc9);
+  opacity: 0;
+  transform: scaleX(var(--hold-progress));
+  transform-origin: left center;
+  transition: opacity 120ms ease;
 }
 
 .verify-button__icon {
-  width: 48px;
-  height: 48px;
-  color: var(--icon);
-  stroke-width: 1.6;
-  transition: color 200ms ease;
+  flex: 0 0 auto;
+  width: 24px;
+  height: 24px;
+  stroke-width: 2.4;
+}
+
+.verify-button__icon--paw {
+  width: 26px;
+  height: 26px;
+  fill: currentColor;
+  stroke: none;
 }
 
 .verify-button__icon--done,
-.verify-button__icon--alert {
+.verify-button__icon--wait,
+.verify-button__icon--lock {
   display: none;
 }
 
-.verify-button__label {
-  max-width: 9em;
+.verify-button__icon--lock {
+  stroke-width: 2;
 }
 
 .verify-button:not(:disabled):hover {
-  outline-color: rgba(143, 205, 255, 0.55);
-  box-shadow:
-    0 0 44px rgba(78, 168, 240, 0.26),
-    0 26px 52px rgba(0, 6, 20, 0.6),
-    inset 0 0 40px rgba(78, 168, 240, 0.24);
+  filter: brightness(1.05);
 }
 
 .verify-button:focus-visible {
-  outline: 3px solid var(--visor);
-  outline-offset: 9px;
+  outline: 3px solid var(--text-strong);
+  outline-offset: 4px;
 }
 
+.verify-button:not(:disabled):active,
 .verify-button.is-holding {
-  --icon: var(--text-strong);
-  transform: scale(0.97);
-  outline-color: rgba(143, 205, 255, 0.7);
+  transform: translateY(4px);
   box-shadow:
-    0 0 56px rgba(78, 168, 240, 0.38),
-    0 26px 52px rgba(0, 6, 20, 0.6),
-    inset 0 0 48px rgba(78, 168, 240, 0.32);
+    0 2px 0 var(--lip),
+    0 8px 16px rgba(40, 120, 210, 0.3),
+    inset 0 2px 0 rgba(255, 255, 255, 0.6);
 }
 
-.verify-button.is-complete {
-  --ring-progress: 1;
-  --ring-fill: var(--signal);
-  --icon: var(--signal);
+.verify-button.is-holding .verify-button__progress,
+.verify-button.is-complete .verify-button__progress {
+  opacity: 1;
 }
 
-.verify-button.is-complete .verify-button__icon--scan {
+/* Disabled: flat, no lip, so it no longer looks pressable. */
+.verify-button:disabled {
+  background: #172a4b;
+  color: var(--muted);
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+  cursor: not-allowed;
+  filter: none;
+  transform: translateY(4px);
+}
+
+/* Hold finished: green, with a check, while the page heads to Discord. */
+.verify-button.is-complete,
+.verify-button.is-complete:disabled {
+  --lip: #2f9c75;
+  background: linear-gradient(180deg, #c4f8df, #84ebc0);
+  color: #053425;
+  box-shadow:
+    0 2px 0 var(--lip),
+    0 10px 22px rgba(47, 156, 117, 0.3),
+    inset 0 2px 0 rgba(255, 255, 255, 0.6);
+}
+
+.verify-button.is-complete .verify-button__icon--paw {
   display: none;
 }
 
@@ -494,93 +486,20 @@ h1 {
   display: block;
 }
 
-.verify-button:disabled {
-  outline-color: rgba(143, 205, 255, 0.16);
-  cursor: not-allowed;
-}
-
-/* Waiting (loading, or Discord is applying the result): the ring turns like a scanner. */
+/* Waiting (loading, or Discord is applying the result): a turning arc instead of the paw. */
 .verify-card:has([data-state-panel]:not([data-tone])) .verify-button:disabled:not(.is-complete) {
-  --icon: rgba(143, 205, 255, 0.55);
+  color: var(--visor);
   cursor: progress;
 }
 
-.verify-card:has([data-state-panel]:not([data-tone])) .verify-button:disabled:not(.is-complete) .verify-button__progress {
-  background:
-    conic-gradient(transparent 0 0.6turn, var(--visor) 0.97turn, transparent 0.97turn),
-    var(--track);
-}
-
-/* Finished states: the ring closes in the status colour and shows a check or a mark. */
-.verify-card:has([data-state-panel][data-tone]) .verify-button:disabled {
-  --ring-progress: 1;
-  --ring-fill: var(--tone);
-  --icon: var(--tone);
-  outline-color: color-mix(in srgb, var(--tone) 32%, transparent);
-  box-shadow:
-    0 0 40px color-mix(in srgb, var(--tone) 18%, transparent),
-    0 26px 52px rgba(0, 6, 20, 0.6),
-    inset 0 0 34px color-mix(in srgb, var(--tone) 12%, transparent);
-}
-
-.verify-card:has([data-state-panel][data-tone="success"]) .verify-button:disabled .verify-button__icon--scan,
-.verify-card:has([data-state-panel][data-tone="warning"]) .verify-button:disabled .verify-button__icon--scan,
-.verify-card:has([data-state-panel][data-tone="error"]) .verify-button:disabled .verify-button__icon--scan {
+.verify-card:has([data-state-panel]:not([data-tone])) .verify-button:disabled:not(.is-complete) .verify-button__icon--paw,
+.verify-card:has([data-state-panel][data-tone]) .verify-button:disabled .verify-button__icon--paw {
   display: none;
 }
 
-.verify-card:has([data-state-panel][data-tone="success"]) .verify-button:disabled .verify-button__icon--done,
-.verify-card:has([data-state-panel][data-tone="warning"]) .verify-button:disabled .verify-button__icon--alert,
-.verify-card:has([data-state-panel][data-tone="error"]) .verify-button:disabled .verify-button__icon--alert {
+.verify-card:has([data-state-panel]:not([data-tone])) .verify-button:disabled:not(.is-complete) .verify-button__icon--wait,
+.verify-card:has([data-state-panel][data-tone]) .verify-button:disabled .verify-button__icon--lock {
   display: block;
-}
-
-.verify-card:has([data-state-panel][data-tone="error"]) .verify-button:disabled {
-  opacity: 0.78;
-}
-
-.hold-hint {
-  max-width: 22em;
-  color: var(--muted);
-  font-size: var(--fs-sm);
-  line-height: 1.6;
-  text-align: center;
-}
-
-.hold-hint--small {
-  margin-top: -4px;
-  font-size: var(--fs-xs);
-}
-
-.verify-alternative {
-  min-height: 44px;
-  border: 1px solid var(--line-strong);
-  border-radius: 999px;
-  padding: 8px 20px;
-  background: rgba(143, 205, 255, 0.04);
-  color: var(--visor);
-  font-size: var(--fs-sm);
-  font-weight: 700;
-  cursor: pointer;
-  touch-action: manipulation;
-  transition:
-    background-color 160ms ease,
-    border-color 160ms ease;
-}
-
-.verify-alternative:hover {
-  border-color: var(--visor-strong);
-  background: rgba(143, 205, 255, 0.1);
-}
-
-.verify-alternative:focus-visible {
-  outline: 3px solid var(--visor);
-  outline-offset: 3px;
-}
-
-.verify-alternative:disabled {
-  cursor: not-allowed;
-  opacity: 0.6;
 }
 
 /* ---------- back to Discord ---------- */
@@ -596,20 +515,29 @@ h1 {
   align-items: center;
   justify-content: center;
   gap: 9px;
-  min-height: 50px;
+  min-height: 54px;
   border: 1px solid transparent;
-  border-radius: 14px;
-  padding: 8px 14px;
+  border-radius: 18px;
+  padding: 8px 18px;
   color: #ffffff;
   background: var(--discord);
-  box-shadow: 0 12px 28px rgba(88, 101, 242, 0.3);
-  font-size: var(--fs-sm);
+  box-shadow:
+    0 5px 0 #3c45b8,
+    0 14px 28px rgba(88, 101, 242, 0.3);
+  font-size: var(--fs-md);
   font-weight: 800;
   line-height: 1.4;
   text-align: center;
   text-decoration: none;
   touch-action: manipulation;
-  transition: filter 160ms ease;
+  transition:
+    transform 110ms ease,
+    box-shadow 110ms ease,
+    filter 160ms ease;
+}
+
+.return-button--app {
+  margin-bottom: 5px;
 }
 
 .return-button--web {
@@ -617,10 +545,18 @@ h1 {
   background: rgba(143, 205, 255, 0.05);
   color: var(--text);
   box-shadow: none;
+  font-size: var(--fs-sm);
 }
 
 .return-button:hover {
   filter: brightness(1.08);
+}
+
+.return-button--app:active {
+  transform: translateY(3px);
+  box-shadow:
+    0 2px 0 #3c45b8,
+    0 8px 16px rgba(88, 101, 242, 0.3);
 }
 
 .return-button:focus-visible {
@@ -634,86 +570,239 @@ h1 {
   height: 20px;
 }
 
-/* ---------- what gets checked ---------- */
+/* ===================================================================
+   PC
+   =================================================================== */
 
-.verification-explanation {
-  border-top: 1px solid var(--line);
-  padding-top: 12px;
-  color: var(--muted);
-  font-size: var(--fs-sm);
-  line-height: 1.75;
-}
-
-.verification-explanation summary {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-height: 40px;
-  color: var(--text);
-  font-weight: 700;
-  cursor: pointer;
-  list-style: none;
-}
-
-.verification-explanation summary::-webkit-details-marker {
-  display: none;
-}
-
-.verification-explanation summary::before {
-  content: "";
-  flex: 0 0 auto;
-  width: 7px;
-  height: 7px;
-  margin: 0 3px;
-  border-right: 2px solid var(--visor);
-  border-bottom: 2px solid var(--visor);
-  transform: rotate(-45deg);
-  transition: transform 180ms ease;
-}
-
-.verification-explanation[open] summary::before {
-  transform: rotate(45deg);
-}
-
-.verification-explanation summary:focus-visible {
-  border-radius: 8px;
-  outline: 3px solid var(--visor);
-  outline-offset: 3px;
-}
-
-.verification-explanation p {
-  margin: 4px 0 2px;
-}
-
-/* ---------- phones ---------- */
-
-@media (max-width: 560px) {
+@media (min-width: 861px) {
   .verify-shell {
-    padding:
-      max(14px, env(safe-area-inset-top))
-      max(12px, env(safe-area-inset-right))
-      max(20px, env(safe-area-inset-bottom))
-      max(12px, env(safe-area-inset-left));
+    display: grid;
+    min-height: 100vh;
+    min-height: 100dvh;
+    place-items: center;
+    padding: 48px 32px;
   }
 
   .verify-card {
-    gap: 16px;
-    border-radius: 22px;
-    padding: 18px 16px 22px;
+    display: grid;
+    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+    width: min(100%, 900px);
+    min-height: 480px;
+    border: 1px solid var(--line);
+    border-radius: var(--r-card);
+    overflow: hidden;
+    background: var(--panel);
+    box-shadow:
+      0 36px 90px rgba(0, 4, 14, 0.6),
+      inset 0 1px 0 rgba(232, 243, 255, 0.05);
   }
 
-  .server-card,
+  /* A hairline in the current status colour along the top edge. */
+  .verify-card::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 40px;
+    right: 40px;
+    z-index: 2;
+    height: 2px;
+    border-radius: 2px;
+    background: linear-gradient(90deg, transparent, var(--tone), transparent);
+    opacity: 0.85;
+  }
+
+  .verify-aside {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 32px;
+    padding: 36px 36px 40px;
+    overflow: hidden;
+    border-right: 1px solid var(--line);
+    background:
+      radial-gradient(circle at 24% 18%, rgba(78, 168, 240, 0.26), transparent 58%),
+      linear-gradient(160deg, #163260, #0b1a36 78%);
+  }
+
+  .server-card {
+    position: relative;
+    z-index: 1;
+    justify-items: start;
+    gap: 18px;
+    margin-block: auto;
+  }
+
+  .server-avatar {
+    width: 96px;
+    height: 96px;
+    border-radius: 28px;
+  }
+
+  .server-meta {
+    gap: 6px;
+  }
+
+  .server-meta span {
+    font-size: var(--fs-sm);
+  }
+
+  .server-meta strong {
+    font-size: 1.75rem;
+    line-height: 1.3;
+  }
+
+  /* Large faint shield in the corner of the server pane. */
+  .aside-emblem {
+    position: absolute;
+    right: -46px;
+    bottom: -56px;
+    width: 260px;
+    height: 260px;
+    color: rgba(143, 205, 255, 0.07);
+    stroke-width: 1.1;
+    pointer-events: none;
+  }
+
+  .verify-main {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 18px;
+    padding: 44px 44px 40px;
+  }
+
+  .status-label {
+    align-self: flex-start;
+  }
+
   .verification-state {
-    padding: 12px 14px;
+    grid-template-columns: 48px minmax(0, 1fr);
+    gap: 14px;
+    padding: 18px 20px;
   }
 
-  .verify-button {
-    width: 172px;
-    height: 172px;
-    margin: 14px 0 16px;
-    padding: 22px;
+  .state-icon {
+    width: 48px;
+    height: 48px;
+    border-radius: 14px;
   }
 
+  .state-icon svg {
+    width: 26px;
+    height: 26px;
+  }
+
+  .verification-state h2 {
+    font-size: var(--fs-lg);
+  }
+
+  .verify-dock {
+    display: grid;
+    gap: 12px;
+    margin-top: 8px;
+  }
+}
+
+/* ===================================================================
+   Phone
+   =================================================================== */
+
+@media (max-width: 860px) {
+  .verify-card {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    max-width: 520px;
+    min-height: 100vh;
+    min-height: 100dvh;
+    margin: 0 auto;
+  }
+
+  /* The server sits centred in the space above; status and button stay together at the bottom. */
+  .verify-aside {
+    display: flex;
+    flex: 1 0 auto;
+    flex-direction: column;
+    gap: 24px;
+    padding:
+      max(16px, env(safe-area-inset-top))
+      max(20px, env(safe-area-inset-right))
+      0
+      max(20px, env(safe-area-inset-left));
+  }
+
+  .brand-mark {
+    width: 30px;
+    height: 30px;
+    border-radius: 9px;
+  }
+
+  .brand-mark svg {
+    width: 18px;
+    height: 18px;
+  }
+
+  h1 {
+    font-size: 0.9375rem;
+  }
+
+  .server-card {
+    justify-items: center;
+    gap: 14px;
+    margin-block: auto;
+    padding-block: 8px 4px;
+    text-align: center;
+  }
+
+  .server-avatar {
+    width: 84px;
+    height: 84px;
+    border-radius: 26px;
+  }
+
+  .server-meta {
+    justify-items: center;
+  }
+
+  .server-meta strong {
+    font-size: 1.375rem;
+  }
+
+  .aside-emblem {
+    display: none;
+  }
+
+  .verify-main {
+    display: flex;
+    flex: 0 0 auto;
+    flex-direction: column;
+    gap: 16px;
+    padding:
+      20px
+      max(20px, env(safe-area-inset-right))
+      0
+      max(20px, env(safe-area-inset-left));
+  }
+
+  .status-label {
+    align-self: center;
+  }
+
+  /* Button area docked to the bottom of the screen. */
+  .verify-dock {
+    position: sticky;
+    bottom: 0;
+    z-index: 2;
+    display: grid;
+    gap: 12px;
+    margin-inline: calc(-1 * max(20px, env(safe-area-inset-left))) calc(-1 * max(20px, env(safe-area-inset-right)));
+    padding:
+      22px
+      max(20px, env(safe-area-inset-right))
+      max(20px, env(safe-area-inset-bottom))
+      max(20px, env(safe-area-inset-left));
+    background: linear-gradient(180deg, rgba(6, 13, 31, 0), var(--night) 30%);
+  }
 }
 
 /* ---------- motion ---------- */
@@ -723,13 +812,8 @@ h1 {
     animation: card-in 420ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
   }
 
-  /* The ready scanner breathes softly so the next step is obvious. */
-  .verify-button:not(:disabled):not(.is-holding):not(.is-complete) {
-    animation: scanner-ready 2.6s ease-in-out infinite;
-  }
-
-  .verify-card:has([data-state-panel]:not([data-tone])) .verify-button:disabled:not(.is-complete) .verify-button__progress {
-    animation: scanner-spin 1.15s linear infinite;
+  .verify-button__icon--wait {
+    animation: icon-spin 0.9s linear infinite;
   }
 
   @keyframes card-in {
@@ -743,25 +827,7 @@ h1 {
     }
   }
 
-  @keyframes scanner-ready {
-    0%,
-    100% {
-      outline-color: rgba(143, 205, 255, 0.3);
-      box-shadow:
-        0 0 36px rgba(78, 168, 240, 0.16),
-        0 26px 52px rgba(0, 6, 20, 0.6),
-        inset 0 0 34px rgba(78, 168, 240, 0.16);
-    }
-    50% {
-      outline-color: rgba(143, 205, 255, 0.6);
-      box-shadow:
-        0 0 52px rgba(78, 168, 240, 0.3),
-        0 26px 52px rgba(0, 6, 20, 0.6),
-        inset 0 0 40px rgba(78, 168, 240, 0.24);
-    }
-  }
-
-  @keyframes scanner-spin {
+  @keyframes icon-spin {
     to {
       transform: rotate(1turn);
     }

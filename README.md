@@ -20,7 +20,7 @@ https://xero-x.me/discat-certification/
 
 認証ページは通常 `identify` スコープでDiscordへ移動します。認証設定で荒らしサーバー参加チェックがONの場合だけ `identify guilds` を使い、指定チャンネルに登録されたサーバーIDへの参加確認を行います。戻ってきた認証コードと開始時に生成した照合情報をGuard APIの `/verify/oauth/complete` に送ります。Client SecretはGitHub Pagesやソースコードに置かず、Guard APIの実行環境に `DISCAT_GUARD_DISCORD_CLIENT_SECRET` として設定してください。照合に使う秘密値も `DISCAT_GUARD_VERIFICATION_SECRET` に設定します。
 
-認証ボタンを2秒押し続けるとDiscord認証へ進みます。押し続けることが難しい場合は「押し続けずに認証する」を選ぶと2秒後に進み、待機中は中止できます。
+認証ボタンを2秒押し続けるとDiscord認証へ進みます（キーボードではEnterまたはSpaceを2秒押し続けます）。途中で離すと中止されます。PC（幅861px以上）ではサーバー情報と認証操作を左右に並べ、スマホでは認証ボタンを画面下に固定します。
 
 Discord側の反映がすぐ完了しない場合、ページはGuard APIが返したoperation IDを同一Originの `/verify/operations/{operation_id}` で確認し、完了または失敗が確定するまで最大55秒待機します。認証コードや認証リンクの値を再送する方式ではありません。
 
