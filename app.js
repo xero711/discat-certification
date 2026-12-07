@@ -400,6 +400,30 @@ async function completeOAuthVerification() {
         clearPendingVerificationOperation();
       }
     }
+    const isPendingReview =
+      payload?.status === "pending_review"
+      || payload?.bot?.status === "pending_review"
+      || payload?.bot?.action_taken === "review";
+    if (isPendingReview) {
+      if (typeof clearPendingOAuthStorage === "function") {
+        clearPendingOAuthStorage();
+      }
+      if (typeof clearPendingVerificationOperation === "function") {
+        clearPendingVerificationOperation();
+      }
+      rememberDiscordReturn(payload);
+      window.history.replaceState({}, "", currentRedirectUri());
+      setState({
+        status: "承認待ち",
+        title: "管理者の確認待ちです",
+        message: "同じブラウザーでの認証一致または指定サーバー条件が確認されたため、ロール付与を保留しています。サーバー管理者の承認をお待ちください。",
+        tone: "warning",
+        disabled: true,
+        button: "確認待ち",
+      });
+      showReturnActions();
+      return;
+    }
     if (!response.ok || !payload.ok) {
       if (response.status !== 503 && response.status !== 429 && typeof clearPendingOAuthStorage === "function") {
         clearPendingOAuthStorage();
@@ -473,6 +497,7 @@ function publicVerificationBotResult(result = {}) {
     "restricted_guild_detected",
     "registry_blocked",
     "registry_check_failed",
+    "review_required",
   ]);
   return Object.fromEntries(
     Object.entries(result).filter(([key]) => allowed.has(key)),
@@ -550,6 +575,24 @@ async function waitForVerificationOperation(initialPayload) {
     const botResult = operation.result;
     const botStatus = String(botResult.status ?? "").trim().toLowerCase();
     const actionTaken = String(botResult.action_taken ?? "").trim().toLowerCase();
+    const isPendingReview = botStatus === "pending_review" || actionTaken === "review";
+    if (isPendingReview) {
+      const record = initialPayload?.record && typeof initialPayload.record === "object"
+        ? initialPayload.record
+        : {};
+      return {
+        ...initialPayload,
+        ok: false,
+        status: "pending_review",
+        review_required: true,
+        duplicate_detected: Boolean(record.duplicate_detected),
+        device_suspected: Boolean(record.device_suspected),
+        restricted_guild_detected: Boolean(record.restricted_guild_detected),
+        verification_completed: false,
+        verified: false,
+        bot: publicVerificationBotResult(botResult),
+      };
+    }
     const terminalSuccess =
       ["role_added", "notify"].includes(actionTaken) || botStatus === "already_verified";
     if (!terminalSuccess) {
@@ -1237,6 +1280,9 @@ function verificationErrorMessage(status, payload) {
   const botStatus = typeof payload?.bot?.status === "string" ? payload.bot.status : "";
   if (botStatus === "policy_changed" || error === "policy_changed") {
     return "認証中にサーバーの設定が変更されました。Discordで新しい認証リンクを開き、もう一度お試しください。";
+  }
+  if (outcome === "pending_review" || botStatus === "pending_review" || error === "pending_review") {
+    return "共有ブラウザーの一致等が確認されたため、ロール付与を保留しています。サーバー管理者の承認をお待ちください。";
   }
   if (outcome === "policy_rejected" || ["blocked", "registry_banned", "registry_quarantined"].includes(error)) {
     return "サーバーの認証設定により認証を完了できませんでした。詳細はサーバーの管理者にお問い合わせください。";
